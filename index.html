@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SYSCON">
+  <link rel="manifest" href="./manifest.json">
 
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23070d19'/%3E%3Ccircle cx='256' cy='115' r='22' fill='%2338bdf8'/%3E%3Cpath d='M190 70 a85 85 0 0 0 0 90 M322 70 a85 85 0 0 1 0 90 M155 40 a135 135 0 0 0 0 150 M357 40 a135 135 0 0 1 0 150' stroke='%2338bdf8' stroke-width='16' fill='none' stroke-linecap='round'/%3E%3Cpath d='M256 140 L165 430 H210 L256 245 L302 430 H347 Z' fill='%230284c7'/%3E%3Cpath d='M195 290 H317 M180 355 H332 M145 430 H367' stroke='%23e0f2fe' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E">
   <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23070d19'/%3E%3Ccircle cx='256' cy='115' r='22' fill='%2338bdf8'/%3E%3Cpath d='M190 70 a85 85 0 0 0 0 90 M322 70 a85 85 0 0 1 0 90 M155 40 a135 135 0 0 0 0 150 M357 40 a135 135 0 0 1 0 150' stroke='%2338bdf8' stroke-width='16' fill='none' stroke-linecap='round'/%3E%3Cpath d='M256 140 L165 430 H210 L256 245 L302 430 H347 Z' fill='%230284c7'/%3E%3Cpath d='M195 290 H317 M180 355 H332 M145 430 H367' stroke='%23e0f2fe' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -243,6 +244,188 @@
     html[data-theme="light"] ::-webkit-scrollbar-track { background: #e5ecf4; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #94a3b8; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: #0284c7; }
+
+    /* =========================================================================
+       واجهة تطبيق الموبايل الاحترافية (Native Mobile App UI) — تعمل فقط < 768px
+       ========================================================================= */
+    @media (max-width: 767px) {
+      body {
+        padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* 1) شريط علوي نظيف (App Bar) يشبه تطبيقات الأندرويد */
+      header > div:first-child {
+        padding: 10px 12px !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+      }
+      header h1 { font-size: 13.5px !important; line-height: 1.25 !important; }
+      header p { display: none !important; }
+      header .w-11.h-11 { width: 38px !important; height: 38px !important; border-radius: 12px !important; }
+
+      /* إخفاء أزرار وتبويبات الديسكتوب المكدسة لأنها انتقلت للقائمة الجانبية (Mobile Drawer) */
+      #navTabsContainer,
+      #btnAdminPermissionsModal,
+      #btnAdminDirectCommentModal,
+      #btnMasterMaintToggle,
+      #btnHeaderEngineerWallet,
+      #btnSysBackupJson,
+      header .border-r.border-slate-800 {
+        display: none !important;
+      }
+
+      main {
+        padding: 12px !important;
+      }
+      main > div { gap: 12px !important; }
+      .sys-card { border-radius: 16px !important; }
+
+      /* 2) تحويل بطاقات الإحصائيات لشبكة عمودين مريحة للعين */
+      #viewLeader > .grid:first-child,
+      #viewTechnicians > .grid:nth-of-type(2),
+      #viewTechnical > .grid:first-child,
+      #standardHrDashboardWrapper > .grid:first-child {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+      #viewLeader > .grid:first-child > div,
+      #viewTechnicians > .grid:nth-of-type(2) > div,
+      #viewTechnical > .grid:first-child > div,
+      #standardHrDashboardWrapper > .grid:first-child > div {
+        padding: 12px !important;
+      }
+      #viewLeader > .grid:first-child > div:last-child:nth-child(odd),
+      #viewTechnicians > .grid:nth-of-type(2) > div:last-child:nth-child(odd),
+      #viewTechnical > .grid:first-child > div:last-child:nth-child(odd) {
+        grid-column: span 2 / span 2 !important;
+      }
+
+      /* 3) تحسين حقول البحث والفلاتر والأزرار للمس */
+      .sys-input {
+        min-height: 40px !important;
+        font-size: 13px !important;
+      }
+      #leaderFiltersRow,
+      #viewTechnicians .flex.flex-wrap.items-center.gap-2\.5,
+      #hrToolbarActions {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      #leaderFiltersRow > *,
+      #techFilterSearch,
+      #techFilterDept,
+      #hrFilterSearch,
+      #hrFilterDept {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+      .sys-btn {
+        height: 40px !important;
+        font-size: 12.5px !important;
+      }
+
+      /* 4) تحويل الجداول العريضة إلى كروت تطبيق موبايل شيك ومنظمة */
+      table.sys-mobile-cards-table,
+      table.sys-mobile-cards-table tbody {
+        display: block !important;
+        width: 100% !important;
+      }
+      table.sys-mobile-cards-table thead {
+        display: none !important;
+      }
+      table.sys-mobile-cards-table tbody {
+        padding: 10px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+      }
+      table.sys-mobile-cards-table tbody tr {
+        display: block !important;
+        background: var(--bg-input) !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 16px !important;
+        padding: 12px 14px !important;
+        box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.35) !important;
+      }
+      html[data-theme="light"] table.sys-mobile-cards-table tbody tr {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.14) !important;
+      }
+      table.sys-mobile-cards-table tbody td {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        padding: 6px 0 !important;
+        text-align: left !important;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.16) !important;
+        font-size: 12px !important;
+      }
+      table.sys-mobile-cards-table tbody td:first-child {
+        display: block !important;
+        text-align: right !important;
+        padding: 0 0 8px 0 !important;
+        margin-bottom: 4px !important;
+        border-bottom: 1.5px solid var(--border-subtle) !important;
+      }
+      table.sys-mobile-cards-table tbody td:first-child::before {
+        display: none !important;
+      }
+      table.sys-mobile-cards-table tbody td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-align: right;
+        flex-shrink: 0;
+      }
+      table.sys-mobile-cards-table tbody td:last-child {
+        border-bottom: none !important;
+        padding: 10px 0 2px 0 !important;
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+      }
+      table.sys-mobile-cards-table tbody td:last-child::before {
+        display: none !important;
+      }
+      table.sys-mobile-cards-table tbody td:last-child .sys-btn-sm {
+        height: 36px !important;
+        padding: 0 14px !important;
+        font-size: 12px !important;
+        flex: 1 1 auto !important;
+      }
+
+      /* 5) ضبط شريط التنقل السفلي للموبايل */
+      #sysconMobileBottomNav {
+        height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+        box-shadow: 0 -6px 24px -8px rgba(0, 0, 0, 0.45) !important;
+      }
+
+      /* 6) ضبط نافذة الاستمارة الرسمية على الموبايل */
+      #clearanceModal { padding: 4px !important; align-items: flex-start !important; }
+      #sheetScrollWrapper {
+        justify-content: flex-start !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding: 8px !important;
+      }
+      #clearanceModal.mobile-fit-sheet #printableSheet {
+        zoom: 0.37 !important;
+      }
+      #onlineUsersTopBar { display: none !important; }
+    }
+
+    /* أنيميشن القائمة الجانبية للموبايل */
+    #sysconMobileDrawerPanel {
+      transform: translateX(100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #sysconMobileDrawer.open #sysconMobileDrawerPanel {
+      transform: translateX(0);
+    }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-input); }
@@ -796,7 +979,10 @@
   <!-- الهيدر وشريط التنقل العلوي -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md shadow-md no-print">
     <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="btnMobileDrawerOpen" onclick="openMobileAppDrawer()" class="md:hidden sys-btn-sm w-10 h-10 p-0 bg-slate-800/90 hover:bg-slate-700 text-sky-400 border border-slate-700 rounded-xl shrink-0" aria-label="القائمة">
+          <i data-lucide="menu" class="lucide-md"></i>
+        </button>
         <div class="w-11 h-11 rounded-2xl bg-slate-950 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-lg shrink-0">
           <i data-lucide="radio-tower" class="lucide-lg"></i>
         </div>
@@ -2147,6 +2333,7 @@
         <div id="managementApprovalButtons" class="flex flex-wrap items-center gap-1.5">
           <button type="button" id="btnApproveCOO" onclick="toggleApprovalRole('coo')" class="hidden sys-btn-sm bg-indigo-700 hover:bg-indigo-600 text-white">اعتماد COO</button>
           <button type="button" id="btnApproveCEO" onclick="toggleApprovalRole('ceo')" class="hidden sys-btn-sm bg-purple-700 hover:bg-purple-600 text-white">اعتماد CEO / CTO</button>
+          <button type="button" id="btnToggleMobileSheetFit" onclick="toggleMobileSheetFitMode()" class="md:hidden sys-btn-sm bg-amber-500 text-slate-950"><i data-lucide="maximize-2" class="lucide-inline"></i><span>ملاءمة للشاشة</span></button>
           <button type="button" id="btnPrintSheetOfficial" onclick="printOfficialClearanceSheet()" class="sys-btn-sm bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="printer" class="lucide-inline"></i><span>طباعة</span>
           </button>
@@ -2414,22 +2601,23 @@
     </div>
   </div>
 
-  <!-- شريط تنقل سفلي للموبايل -->
+  <!-- شريط تنقل سفلي للموبايل (App Bottom Bar) -->
   <nav id="sysconMobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-40 flex items-center justify-around px-2 no-print">
-    <button type="button" onclick="mobileNavGoHome()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-sky-400 cursor-pointer">
+    <button type="button" onclick="mobileNavGoHome()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-sky-400 cursor-pointer min-w-[54px]">
       <i data-lucide="layout-dashboard" class="lucide-md"></i><span>الرئيسية</span>
     </button>
-    <button type="button" onclick="openNotificationsModal()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-amber-400 cursor-pointer">
+    <button type="button" onclick="openNotificationsModal()" class="relative flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-amber-400 cursor-pointer min-w-[54px]">
       <i data-lucide="bell" class="lucide-md"></i><span>الإشعارات</span>
+      <span id="mobileBottomNotifDot" class="hidden absolute top-0 right-2 bg-rose-600 text-white text-[9px] font-black px-1.5 rounded-full leading-4">0</span>
     </button>
-    <button type="button" onclick="mobileNavCreateClearance()" class="w-12 h-12 -mt-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center shadow-lg border-4 border-slate-950 cursor-pointer">
-      <i data-lucide="plus" class="lucide-md"></i>
+    <button type="button" onclick="mobileNavCreateClearance()" class="w-13 h-13 w-12 h-12 -mt-6 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 text-slate-950 flex items-center justify-center shadow-xl border-4 border-slate-950 cursor-pointer">
+      <i data-lucide="plus" class="lucide-lg"></i>
     </button>
-    <button type="button" onclick="mobileNavFocusSearch()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-sky-300 cursor-pointer">
+    <button type="button" onclick="mobileNavFocusSearch()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-sky-300 cursor-pointer min-w-[54px]">
       <i data-lucide="search" class="lucide-md"></i><span>بحث</span>
     </button>
-    <button type="button" onclick="openChangePasswordModal()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-emerald-400 cursor-pointer">
-      <i data-lucide="key-round" class="lucide-md"></i><span>كلمة المرور</span>
+    <button type="button" onclick="openMobileAppDrawer()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-emerald-400 cursor-pointer min-w-[54px]">
+      <i data-lucide="menu" class="lucide-md"></i><span>القائمة</span>
     </button>
   </nav>
 
@@ -9837,6 +10025,48 @@
 })();
 </script>
 
+  <!-- القائمة الجانبية المنزلقة لتطبيق الموبايل (Mobile App Drawer) -->
+  <div id="sysconMobileDrawer" class="fixed inset-0 z-[180] bg-slate-950/75 backdrop-blur-sm hidden no-print" dir="rtl" onclick="if(event.target===this) closeMobileAppDrawer()">
+    <div id="sysconMobileDrawerPanel" class="w-[84%] max-w-[320px] h-full bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <!-- بطاقة المستخدم -->
+      <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="drawerUserAvatar" class="w-11 h-11 rounded-2xl bg-sky-600 text-white font-black text-base flex items-center justify-center shrink-0 shadow">S</div>
+          <div class="min-w-0">
+            <div id="drawerUserName" class="text-sm font-black text-white truncate">المستخدم</div>
+            <div id="drawerUserRole" class="text-[11px] font-bold text-emerald-400 truncate">-</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeMobileAppDrawer()" class="sys-btn-sm bg-slate-800 text-slate-400 hover:text-white shrink-0">
+          <i data-lucide="x" class="lucide-inline"></i>
+        </button>
+      </div>
+
+      <!-- روابط البوابات والأدوات (تتحدث تلقائياً حسب صلاحيات المستخدم) -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-black text-slate-400 px-2">البوابات والأقسام</div>
+          <div id="drawerNavItems" class="space-y-1.5"></div>
+        </div>
+
+        <div id="drawerToolsSection" class="space-y-1.5 pt-2 border-t border-slate-800">
+          <div class="text-[10.5px] font-black text-slate-400 px-2">أدوات وإدارة</div>
+          <div id="drawerToolItems" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- تذييل القائمة الجانبية -->
+      <div class="p-3.5 bg-slate-950 border-t border-slate-800 space-y-2">
+        <button type="button" onclick="closeMobileAppDrawer(); showPwaModalManual();" class="sys-btn w-full justify-start bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+          <i data-lucide="download" class="lucide-inline"></i><span>تثبيت التطبيق على الهاتف</span>
+        </button>
+        <button type="button" onclick="closeMobileAppDrawer(); handleLogout();" class="sys-btn w-full justify-start bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60">
+          <i data-lucide="log-out" class="lucide-inline"></i><span>تسجيل الخروج</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- مودال إدارة وإرسال الكومنتات الإلزامية (لمدير النظام) -->
   <div id="directCommentManagerModal" class="fixed inset-0 z-[160] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto no-print">
     <div class="sys-card border-purple-500/60 max-w-3xl w-full p-5 sm:p-6 space-y-4 my-6 text-slate-100">
@@ -9924,8 +10154,17 @@
   </div>
 
   <script>
-  (function initThemeAndMandatoryCommentsModule() {
+  (function initSysconMobileAppThemeAndComments() {
     "use strict";
+
+    // --------------------------------------------------------
+    // 0) تسجيل Service Worker لدعم PWA وتحويل APK عبر PWABuilder
+    // --------------------------------------------------------
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
     const ADMIN_EMAILS = ["yasser.awad.systel@gmail.com", "yasser.awad.systel@gmail.co"];
     const COLLECTION_NAME = "engineer_notifications";
@@ -9959,7 +10198,9 @@
       }
     }
 
+    // --------------------------------------------------------
     // 1) تهيئة وتبديل الوضع النهاري / الليلي وتحديث الأيقونة
+    // --------------------------------------------------------
     function applyThemeState(theme) {
       const mode = theme === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', mode);
@@ -9982,7 +10223,186 @@
 
     applyThemeState(localStorage.getItem('syscon_theme_mode') || 'dark');
 
-    // 2) نظام الكومنت الإلزامي (يعتمد على create/add فقط ليتوافق 100% مع قواعد Firestore)
+    // --------------------------------------------------------
+    // 2) تحويل جداول اللوحات لكروت تلقائياً على الموبايل (data-label)
+    // --------------------------------------------------------
+    const CARD_TBODY_IDS = [
+      'leaderTableBody',
+      'techStaffTableBody',
+      'techTableBody',
+      'hrTableBody',
+      'mySheetsTableBody',
+      'mpTableBody',
+      'mpExtraVisitsTableBody'
+    ];
+
+    function decorateTableForMobileCards(tbody) {
+      if (!tbody) return;
+      const table = tbody.closest('table');
+      if (!table) return;
+      table.classList.add('sys-mobile-cards-table');
+      const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+      if (!headers.length) return;
+      tbody.querySelectorAll('tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length <= 1) return; // empty state row
+        tds.forEach((td, idx) => {
+          if (headers[idx] && !td.getAttribute('data-label')) {
+            td.setAttribute('data-label', headers[idx]);
+          }
+        });
+      });
+    }
+
+    function initMobileCardTablesObserver() {
+      CARD_TBODY_IDS.forEach(id => {
+        const tbody = document.getElementById(id);
+        if (!tbody) return;
+        decorateTableForMobileCards(tbody);
+        const obs = new MutationObserver(() => decorateTableForMobileCards(tbody));
+        obs.observe(tbody, { childList: true });
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initMobileCardTablesObserver);
+    } else {
+      initMobileCardTablesObserver();
+    }
+
+    window.toggleMobileSheetFitMode = function() {
+      const modal = document.getElementById('clearanceModal');
+      const btn = document.getElementById('btnToggleMobileSheetFit');
+      if (!modal) return;
+      const isFit = modal.classList.toggle('mobile-fit-sheet');
+      if (btn) {
+        btn.innerHTML = isFit
+          ? '<i data-lucide="minimize-2" class="lucide-inline"></i><span>حجم طبيعي</span>'
+          : '<i data-lucide="maximize-2" class="lucide-inline"></i><span>ملاءمة للشاشة</span>';
+        refreshLucide();
+      }
+    };
+
+    // --------------------------------------------------------
+    // 3) القائمة الجانبية لتطبيق الموبايل (Mobile App Drawer)
+    // --------------------------------------------------------
+    function isElVisible(el) {
+      if (!el) return false;
+      if (el.classList.contains('hidden')) return false;
+      const st = el.style.display;
+      if (st === 'none') return false;
+      return true;
+    }
+
+    function populateMobileDrawer() {
+      const name = window.currentUser?.name || document.getElementById('headerUserName')?.textContent || 'المستخدم';
+      const role = window.currentUser?.jobTitle || document.getElementById('headerUserRole')?.textContent || '-';
+      const av = document.getElementById('drawerUserAvatar');
+      if (av) av.textContent = String(name).trim().charAt(0).toUpperCase() || 'S';
+      const dn = document.getElementById('drawerUserName');
+      if (dn) dn.textContent = name;
+      const dr = document.getElementById('drawerUserRole');
+      if (dr) dr.textContent = role;
+
+      const activeMode = window.currentUser?.activeViewMode || 'leader';
+      const navDefs = [
+        { btnId: 'btnSwitchLeader', mode: 'leader', label: 'الإدارة والاعتماد', icon: 'briefcase', badgeId: 'badgePendingCount' },
+        { btnId: 'btnSwitchTechnicians', mode: 'technicians', label: 'قسم الفنيين', icon: 'user-cog', badgeId: 'badgeTechniciansPendingCount' },
+        { btnId: 'btnSwitchTech', mode: 'technical', label: 'الإدارة الفنية', icon: 'wrench', badgeId: null },
+        { btnId: 'btnSwitchHr', mode: 'hr', label: 'المراجعة المالية HR', icon: 'landmark', badgeId: 'badgeHrPendingCount' },
+        { btnId: 'btnSwitchKpi', mode: 'kpi', label: 'مؤشرات الأداء والـ BOM', icon: 'bar-chart-3', badgeId: null },
+        { btnId: 'btnSwitchManpower', mode: 'manpower', label: 'منظومة Manpower', icon: 'users', badgeId: null },
+        { btnId: 'btnSwitchEngineer', mode: 'engineer', label: 'بوابة المهندس', icon: 'hard-hat', badgeId: null }
+      ];
+
+      const navContainer = document.getElementById('drawerNavItems');
+      if (navContainer) {
+        navContainer.innerHTML = navDefs
+          .filter(item => isElVisible(document.getElementById(item.btnId)))
+          .map(item => {
+            const isAct = activeMode === item.mode;
+            const bEl = item.badgeId ? document.getElementById(item.badgeId) : null;
+            const bVal = bEl && !bEl.classList.contains('hidden') ? (bEl.textContent || '').trim() : '';
+            const showBadge = bVal && bVal !== '0';
+            return `
+              <button type="button" onclick="closeMobileAppDrawer(); setAppMode('${item.mode}');"
+                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isAct ? 'bg-sky-600 text-white shadow' : 'bg-slate-950/70 hover:bg-slate-800 text-slate-200 border border-slate-800'}">
+                <span class="flex items-center gap-2.5">
+                  <i data-lucide="${item.icon}" class="lucide-inline"></i>
+                  <span>${item.label}</span>
+                </span>
+                ${showBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">${esc(bVal)}</span>` : ''}
+              </button>
+            `;
+          }).join('');
+      }
+
+      const toolDefs = [
+        { btnId: 'btnAdminDirectCommentModal', label: 'كومنت إلزامي ليوزر', icon: 'message-square-warning', fn: 'openDirectCommentManagerModal()', badgeId: 'badgePendingDirectComments', color: 'text-purple-300' },
+        { btnId: 'btnAdminPermissionsModal', label: 'إدارة الصلاحيات', icon: 'shield', fn: 'openMasterPermissionsManagerModal()', color: 'text-indigo-300' },
+        { btnId: 'btnHeaderEngineerWallet', label: 'كشف العهد والذمم', icon: 'wallet', fn: 'openEngineerWalletModal()', color: 'text-emerald-300' },
+        { btnId: 'btnMasterMaintToggle', label: 'وضع الصيانة', icon: 'wrench', fn: 'toggleSystemMaintenanceMode()', color: 'text-amber-300' },
+        { btnId: 'btnSysBackupJson', label: 'نسخة احتياطية JSON', icon: 'database-backup', fn: 'downloadSystemFullBackupJson()', color: 'text-sky-300' },
+        { always: true, label: 'تغيير كلمة المرور', icon: 'key-round', fn: 'openChangePasswordModal()', color: 'text-slate-200' }
+      ];
+
+      const toolsContainer = document.getElementById('drawerToolItems');
+      if (toolsContainer) {
+        toolsContainer.innerHTML = toolDefs
+          .filter(t => t.always || isElVisible(document.getElementById(t.btnId)))
+          .map(t => {
+            const bEl = t.badgeId ? document.getElementById(t.badgeId) : null;
+            const bVal = bEl && !bEl.classList.contains('hidden') ? (bEl.textContent || '').trim() : '';
+            const showBadge = bVal && bVal !== '0';
+            return `
+              <button type="button" onclick="closeMobileAppDrawer(); ${t.fn};"
+                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-950/60 hover:bg-slate-800 border border-slate-800/80 ${t.color} cursor-pointer">
+                <span class="flex items-center gap-2.5">
+                  <i data-lucide="${t.icon}" class="lucide-inline"></i>
+                  <span>${t.label}</span>
+                </span>
+                ${showBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">${esc(bVal)}</span>` : ''}
+              </button>
+            `;
+          }).join('');
+      }
+      refreshLucide();
+    }
+
+    window.openMobileAppDrawer = function() {
+      populateMobileDrawer();
+      const d = document.getElementById('sysconMobileDrawer');
+      if (!d) return;
+      d.classList.remove('hidden');
+      requestAnimationFrame(() => d.classList.add('open'));
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeMobileAppDrawer = function() {
+      const d = document.getElementById('sysconMobileDrawer');
+      if (!d) return;
+      d.classList.remove('open');
+      setTimeout(() => {
+        d.classList.add('hidden');
+        const blockingOpen = !document.getElementById('mandatoryCommentBlockingModal')?.classList.contains('hidden');
+        if (!blockingOpen) document.body.style.overflow = '';
+      }, 240);
+    };
+
+    // مزامنة شارة الإشعارات في الشريط السفلي للموبايل
+    setInterval(() => {
+      const topB = document.getElementById('badgeUnreadNotifications');
+      const mobB = document.getElementById('mobileBottomNotifDot');
+      if (topB && mobB) {
+        const hidden = topB.classList.contains('hidden') || topB.textContent.trim() === '0';
+        mobB.classList.toggle('hidden', hidden);
+        mobB.textContent = topB.textContent;
+      }
+    }, 1500);
+
+    // --------------------------------------------------------
+    // 4) نظام الكومنت الإلزامي (توافق كامل مع قواعد Firestore)
+    // --------------------------------------------------------
     function recomputeAndRenderAll() {
       if (!window.currentUser?.id) return;
       const myId = String(window.currentUser.id).trim();
@@ -10166,7 +10586,6 @@
       const dateStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
 
       try {
-        // إنشاء سجل الرد وإشعار المدير في خطوة واحدة (تستخدم add المسموح بها دائماً)
         await db.collection(COLLECTION_NAME).add({
           isMandatoryReply: true,
           parentCommentId: active.id,
@@ -10187,7 +10606,6 @@
           isRead: false
         });
 
-        // محاولة تحديث المستند الأصلي بصمت (لا تؤثر لو كانت الصلاحية مقيدة)
         db.collection(COLLECTION_NAME).doc(active.id).update({
           status: 'replied',
           replyText,
@@ -10204,7 +10622,6 @@
       }
     };
 
-    // 3) نافذة الإرسال والمتابعة لمدير النظام
     function updateAdminCommentsBadge() {
       const badge = document.getElementById('badgePendingDirectComments');
       if (!badge) return;
@@ -10342,7 +10759,6 @@
       try {
         await db.collection(COLLECTION_NAME).doc(docId).delete();
       } catch (e) {
-        // لو الحذف المباشر مقيد في قواعد Firestore، نضيف علامة حذف ناعم عبر add
         try {
           await db.collection(COLLECTION_NAME).add({
             isMandatoryDelete: true,
