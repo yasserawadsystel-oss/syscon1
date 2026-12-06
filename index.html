@@ -8771,12 +8771,13 @@
     readyAtOfficer.sort((a, b) => (stageOrder[a.info.key] || 9) - (stageOrder[b.info.key] || 9));
     pendingOtherDepts.sort((a, b) => (stageOrder[a.info.key] || 9) - (stageOrder[b.info.key] || 9));
 
+    try {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'SYSCON - Systel Telecommunications';
     wb.created = new Date();
 
     const officerName = (window.currentUser && window.currentUser.name) ? window.currentUser.name : 'مسؤول الطباعة';
-    const reportDateStr = nowStr();
+    const reportDateStr = nowDateTimeStr();
 
     const styleHeaderRow = (row, bgHex) => {
       row.height = 28;
@@ -9000,6 +9001,10 @@
       new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       `SYSCON_Print_Officer_Report_${dStr}.xlsx`
     );
+    } catch (err) {
+      console.error('Excel Export Error:', err);
+      alert('حدث خطأ أثناء إنشاء تقرير Excel: ' + (err && err.message ? err.message : err));
+    }
   };
 
   function showPostPrintConfirmModal(sheet) {
