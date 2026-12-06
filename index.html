@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SYSCON">
-  <link rel="manifest" href="./manifest.json">
 
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23070d19'/%3E%3Ccircle cx='256' cy='115' r='22' fill='%2338bdf8'/%3E%3Cpath d='M190 70 a85 85 0 0 0 0 90 M322 70 a85 85 0 0 1 0 90 M155 40 a135 135 0 0 0 0 150 M357 40 a135 135 0 0 1 0 150' stroke='%2338bdf8' stroke-width='16' fill='none' stroke-linecap='round'/%3E%3Cpath d='M256 140 L165 430 H210 L256 245 L302 430 H347 Z' fill='%230284c7'/%3E%3Cpath d='M195 290 H317 M180 355 H332 M145 430 H367' stroke='%23e0f2fe' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E">
   <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23070d19'/%3E%3Ccircle cx='256' cy='115' r='22' fill='%2338bdf8'/%3E%3Cpath d='M190 70 a85 85 0 0 0 0 90 M322 70 a85 85 0 0 1 0 90 M155 40 a135 135 0 0 0 0 150 M357 40 a135 135 0 0 1 0 150' stroke='%2338bdf8' stroke-width='16' fill='none' stroke-linecap='round'/%3E%3Cpath d='M256 140 L165 430 H210 L256 245 L302 430 H347 Z' fill='%230284c7'/%3E%3Cpath d='M195 290 H317 M180 355 H332 M145 430 H367' stroke='%23e0f2fe' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -244,188 +243,6 @@
     html[data-theme="light"] ::-webkit-scrollbar-track { background: #e5ecf4; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #94a3b8; }
     html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: #0284c7; }
-
-    /* =========================================================================
-       واجهة تطبيق الموبايل الاحترافية (Native Mobile App UI) — تعمل فقط < 768px
-       ========================================================================= */
-    @media (max-width: 767px) {
-      body {
-        padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      /* 1) شريط علوي نظيف (App Bar) يشبه تطبيقات الأندرويد */
-      header > div:first-child {
-        padding: 10px 12px !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-      }
-      header h1 { font-size: 13.5px !important; line-height: 1.25 !important; }
-      header p { display: none !important; }
-      header .w-11.h-11 { width: 38px !important; height: 38px !important; border-radius: 12px !important; }
-
-      /* إخفاء أزرار وتبويبات الديسكتوب المكدسة لأنها انتقلت للقائمة الجانبية (Mobile Drawer) */
-      #navTabsContainer,
-      #btnAdminPermissionsModal,
-      #btnAdminDirectCommentModal,
-      #btnMasterMaintToggle,
-      #btnHeaderEngineerWallet,
-      #btnSysBackupJson,
-      header .border-r.border-slate-800 {
-        display: none !important;
-      }
-
-      main {
-        padding: 12px !important;
-      }
-      main > div { gap: 12px !important; }
-      .sys-card { border-radius: 16px !important; }
-
-      /* 2) تحويل بطاقات الإحصائيات لشبكة عمودين مريحة للعين */
-      #viewLeader > .grid:first-child,
-      #viewTechnicians > .grid:nth-of-type(2),
-      #viewTechnical > .grid:first-child,
-      #standardHrDashboardWrapper > .grid:first-child {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-      }
-      #viewLeader > .grid:first-child > div,
-      #viewTechnicians > .grid:nth-of-type(2) > div,
-      #viewTechnical > .grid:first-child > div,
-      #standardHrDashboardWrapper > .grid:first-child > div {
-        padding: 12px !important;
-      }
-      #viewLeader > .grid:first-child > div:last-child:nth-child(odd),
-      #viewTechnicians > .grid:nth-of-type(2) > div:last-child:nth-child(odd),
-      #viewTechnical > .grid:first-child > div:last-child:nth-child(odd) {
-        grid-column: span 2 / span 2 !important;
-      }
-
-      /* 3) تحسين حقول البحث والفلاتر والأزرار للمس */
-      .sys-input {
-        min-height: 40px !important;
-        font-size: 13px !important;
-      }
-      #leaderFiltersRow,
-      #viewTechnicians .flex.flex-wrap.items-center.gap-2\.5,
-      #hrToolbarActions {
-        width: 100% !important;
-        min-width: 0 !important;
-      }
-      #leaderFiltersRow > *,
-      #techFilterSearch,
-      #techFilterDept,
-      #hrFilterSearch,
-      #hrFilterDept {
-        width: 100% !important;
-        flex: 1 1 100% !important;
-      }
-      .sys-btn {
-        height: 40px !important;
-        font-size: 12.5px !important;
-      }
-
-      /* 4) تحويل الجداول العريضة إلى كروت تطبيق موبايل شيك ومنظمة */
-      table.sys-mobile-cards-table,
-      table.sys-mobile-cards-table tbody {
-        display: block !important;
-        width: 100% !important;
-      }
-      table.sys-mobile-cards-table thead {
-        display: none !important;
-      }
-      table.sys-mobile-cards-table tbody {
-        padding: 10px !important;
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 12px !important;
-      }
-      table.sys-mobile-cards-table tbody tr {
-        display: block !important;
-        background: var(--bg-input) !important;
-        border: 1px solid var(--border-subtle) !important;
-        border-radius: 16px !important;
-        padding: 12px 14px !important;
-        box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.35) !important;
-      }
-      html[data-theme="light"] table.sys-mobile-cards-table tbody tr {
-        background: #ffffff !important;
-        border-color: #cbd5e1 !important;
-        box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.14) !important;
-      }
-      table.sys-mobile-cards-table tbody td {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 10px !important;
-        padding: 6px 0 !important;
-        text-align: left !important;
-        border-bottom: 1px dashed rgba(148, 163, 184, 0.16) !important;
-        font-size: 12px !important;
-      }
-      table.sys-mobile-cards-table tbody td:first-child {
-        display: block !important;
-        text-align: right !important;
-        padding: 0 0 8px 0 !important;
-        margin-bottom: 4px !important;
-        border-bottom: 1.5px solid var(--border-subtle) !important;
-      }
-      table.sys-mobile-cards-table tbody td:first-child::before {
-        display: none !important;
-      }
-      table.sys-mobile-cards-table tbody td::before {
-        content: attr(data-label);
-        font-size: 11px;
-        font-weight: 800;
-        color: var(--text-muted);
-        text-align: right;
-        flex-shrink: 0;
-      }
-      table.sys-mobile-cards-table tbody td:last-child {
-        border-bottom: none !important;
-        padding: 10px 0 2px 0 !important;
-        justify-content: center !important;
-        flex-wrap: wrap !important;
-      }
-      table.sys-mobile-cards-table tbody td:last-child::before {
-        display: none !important;
-      }
-      table.sys-mobile-cards-table tbody td:last-child .sys-btn-sm {
-        height: 36px !important;
-        padding: 0 14px !important;
-        font-size: 12px !important;
-        flex: 1 1 auto !important;
-      }
-
-      /* 5) ضبط شريط التنقل السفلي للموبايل */
-      #sysconMobileBottomNav {
-        height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
-        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-        box-shadow: 0 -6px 24px -8px rgba(0, 0, 0, 0.45) !important;
-      }
-
-      /* 6) ضبط نافذة الاستمارة الرسمية على الموبايل */
-      #clearanceModal { padding: 4px !important; align-items: flex-start !important; }
-      #sheetScrollWrapper {
-        justify-content: flex-start !important;
-        -webkit-overflow-scrolling: touch !important;
-        padding: 8px !important;
-      }
-      #clearanceModal.mobile-fit-sheet #printableSheet {
-        zoom: 0.37 !important;
-      }
-      #onlineUsersTopBar { display: none !important; }
-    }
-
-    /* أنيميشن القائمة الجانبية للموبايل */
-    #sysconMobileDrawerPanel {
-      transform: translateX(100%);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #sysconMobileDrawer.open #sysconMobileDrawerPanel {
-      transform: translateX(0);
-    }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-input); }
@@ -979,10 +796,7 @@
   <!-- الهيدر وشريط التنقل العلوي -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md shadow-md no-print">
     <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <button type="button" id="btnMobileDrawerOpen" onclick="openMobileAppDrawer()" class="md:hidden sys-btn-sm w-10 h-10 p-0 bg-slate-800/90 hover:bg-slate-700 text-sky-400 border border-slate-700 rounded-xl shrink-0" aria-label="القائمة">
-          <i data-lucide="menu" class="lucide-md"></i>
-        </button>
+      <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-slate-950 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-lg shrink-0">
           <i data-lucide="radio-tower" class="lucide-lg"></i>
         </div>
@@ -1005,7 +819,7 @@
 
         <button type="button" id="btnAdminDirectCommentModal" onclick="openDirectCommentManagerModal()" class="hidden sys-btn bg-purple-950 hover:bg-purple-900 text-purple-300 border border-purple-700/60">
           <i data-lucide="message-square-warning" class="lucide-inline"></i>
-          <span>كومنت ليوزر</span>
+          <span>المراسلة</span>
           <span id="badgePendingDirectComments" class="hidden bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-full font-black text-[10px]">0</span>
         </button>
 
@@ -2333,7 +2147,6 @@
         <div id="managementApprovalButtons" class="flex flex-wrap items-center gap-1.5">
           <button type="button" id="btnApproveCOO" onclick="toggleApprovalRole('coo')" class="hidden sys-btn-sm bg-indigo-700 hover:bg-indigo-600 text-white">اعتماد COO</button>
           <button type="button" id="btnApproveCEO" onclick="toggleApprovalRole('ceo')" class="hidden sys-btn-sm bg-purple-700 hover:bg-purple-600 text-white">اعتماد CEO / CTO</button>
-          <button type="button" id="btnToggleMobileSheetFit" onclick="toggleMobileSheetFitMode()" class="md:hidden sys-btn-sm bg-amber-500 text-slate-950"><i data-lucide="maximize-2" class="lucide-inline"></i><span>ملاءمة للشاشة</span></button>
           <button type="button" id="btnPrintSheetOfficial" onclick="printOfficialClearanceSheet()" class="sys-btn-sm bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="printer" class="lucide-inline"></i><span>طباعة</span>
           </button>
@@ -2601,23 +2414,22 @@
     </div>
   </div>
 
-  <!-- شريط تنقل سفلي للموبايل (App Bottom Bar) -->
+  <!-- شريط تنقل سفلي للموبايل -->
   <nav id="sysconMobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-40 flex items-center justify-around px-2 no-print">
-    <button type="button" onclick="mobileNavGoHome()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-sky-400 cursor-pointer min-w-[54px]">
+    <button type="button" onclick="mobileNavGoHome()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-sky-400 cursor-pointer">
       <i data-lucide="layout-dashboard" class="lucide-md"></i><span>الرئيسية</span>
     </button>
-    <button type="button" onclick="openNotificationsModal()" class="relative flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-amber-400 cursor-pointer min-w-[54px]">
+    <button type="button" onclick="openNotificationsModal()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-amber-400 cursor-pointer">
       <i data-lucide="bell" class="lucide-md"></i><span>الإشعارات</span>
-      <span id="mobileBottomNotifDot" class="hidden absolute top-0 right-2 bg-rose-600 text-white text-[9px] font-black px-1.5 rounded-full leading-4">0</span>
     </button>
-    <button type="button" onclick="mobileNavCreateClearance()" class="w-13 h-13 w-12 h-12 -mt-6 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 text-slate-950 flex items-center justify-center shadow-xl border-4 border-slate-950 cursor-pointer">
-      <i data-lucide="plus" class="lucide-lg"></i>
+    <button type="button" onclick="mobileNavCreateClearance()" class="w-12 h-12 -mt-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center shadow-lg border-4 border-slate-950 cursor-pointer">
+      <i data-lucide="plus" class="lucide-md"></i>
     </button>
-    <button type="button" onclick="mobileNavFocusSearch()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-sky-300 cursor-pointer min-w-[54px]">
+    <button type="button" onclick="mobileNavFocusSearch()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-sky-300 cursor-pointer">
       <i data-lucide="search" class="lucide-md"></i><span>بحث</span>
     </button>
-    <button type="button" onclick="openMobileAppDrawer()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-emerald-400 cursor-pointer min-w-[54px]">
-      <i data-lucide="menu" class="lucide-md"></i><span>القائمة</span>
+    <button type="button" onclick="openChangePasswordModal()" class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-emerald-400 cursor-pointer">
+      <i data-lucide="key-round" class="lucide-md"></i><span>كلمة المرور</span>
     </button>
   </nav>
 
@@ -8664,12 +8476,29 @@
 
   window.setSimplePrintSearch = function(val) {
     simpleSearch = val || '';
+    const inp = document.getElementById('simplePrintSearchInput');
+    const wasFocused = document.activeElement === inp;
+    const selStart = wasFocused ? inp.selectionStart : null;
+    const selEnd = wasFocused ? inp.selectionEnd : null;
     window.renderSimplePrintOfficerDashboard();
+    if (wasFocused) {
+      const newInp = document.getElementById('simplePrintSearchInput');
+      if (newInp) {
+        newInp.focus();
+        try {
+          if (selStart !== null && selEnd !== null) newInp.setSelectionRange(selStart, selEnd);
+        } catch (e) {}
+      }
+    }
   };
 
   window.renderSimplePrintOfficerDashboard = function() {
     const panel = document.getElementById('simplePrintOfficerPanel');
     if (!panel) return;
+    const prevInp = document.getElementById('simplePrintSearchInput');
+    const restoreFocus = document.activeElement && prevInp && document.activeElement === prevInp;
+    const prevSelStart = restoreFocus ? prevInp.selectionStart : null;
+    const prevSelEnd = restoreFocus ? prevInp.selectionEnd : null;
 
     const allReady = getReadyForFinanceAll();
     const toPrintList = allReady.filter(s => !s.deliveredToAccounts && !s.hrConfirmed && s.printedReadyForHandover !== true);
@@ -8834,8 +8663,13 @@
           </button>
         </div>
 
-        <div class="flex-1 min-w-[220px] max-w-sm">
-          <input type="text" value="${esc(simpleSearch)}" oninput="window.setSimplePrintSearch(this.value)" placeholder="بحث سريع بالكود SYS- أو الموقع أو المهندس..." class="sys-input w-full px-4 py-2.5 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px] justify-end">
+          <div class="flex-1 min-w-[200px] max-w-sm">
+            <input type="text" id="simplePrintSearchInput" value="${esc(simpleSearch)}" oninput="window.setSimplePrintSearch(this.value)" placeholder="بحث سريع بالكود SYS- أو الموقع أو المهندس..." class="sys-input w-full px-4 py-2.5 text-xs font-bold">
+          </div>
+          <button type="button" onclick="window.exportSimplePrintOfficerExcelReport()" class="sys-btn h-11 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md whitespace-nowrap">
+            <span>📊 سحب تقرير Excel شامل</span>
+          </button>
         </div>
       </div>
 
@@ -8862,6 +8696,310 @@
         </div>
       </div>
     `;
+
+    if (restoreFocus) {
+      const nextInp = document.getElementById('simplePrintSearchInput');
+      if (nextInp) {
+        nextInp.focus();
+        try {
+          if (prevSelStart !== null && prevSelEnd !== null) nextInp.setSelectionRange(prevSelStart, prevSelEnd);
+        } catch (e) {}
+      }
+    }
+  };
+
+  window.exportSimplePrintOfficerExcelReport = async function() {
+    if (typeof ExcelJS === 'undefined' || typeof saveAs === 'undefined') {
+      return alert('مكتبة تصدير Excel غير محملة حالياً، يرجى إعادة تحميل الصفحة.');
+    }
+
+    const allSheets = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
+    if (allSheets.length === 0) {
+      return alert('لا توجد بيانات تصفيات لتصديرها حالياً.');
+    }
+
+    const getStageInfo = (s) => {
+      const st = String(s.status || '').toUpperCase().trim();
+      if (st === 'REJECTED' || s.isRejected === true) {
+        return { key: 'REJECTED', label: 'مرجعة للتعديل', note: s.cancelReason || s.rejectionReason || s.technicalReturnReason || 'مطلوب تعديل البيانات', color: 'FEE2E2', textColor: '991B1B' };
+      }
+      if (s.deliveredToAccounts === true || s.hrConfirmed === true) {
+        return { key: 'DELIVERED', label: 'تم التسليم للحسابات', note: s.handoverBatchCode ? `حافظة: ${s.handoverBatchCode}` : '-', color: 'DCFCE7', textColor: '166534' };
+      }
+      const cooOk = (s.cooApproved === true || s.isCooApproved === true);
+      const ldrOk = st === 'APPROVED' || s.isApproved === true || Boolean(s.signatureData);
+      const isSelfLdr = (s.sheetType === 'LEADER_DIRECT' || s.isLeaderDirect === true);
+      if (cooOk && (isSelfLdr || (ldrOk && s.technicalApproved === true))) {
+        return s.printedReadyForHandover === true
+          ? { key: 'BASKET', label: 'مطبوعة — في سلة التسليم', note: 'بانتظار طباعة حافظة التسليم', color: 'D1FAE5', textColor: '065F46' }
+          : { key: 'TO_PRINT', label: 'جاهزة للطباعة الآن', note: 'معتمدة بالكامل عند مسؤول الطباعة', color: 'FEF3C7', textColor: '92400E' };
+      }
+      if (isSelfLdr) {
+        return { key: 'PENDING_COO', label: 'واقف عند اعتماد COO', note: 'تصفية تيم ليدر (مسار مباشر)', color: 'E0E7FF', textColor: '3730A3' };
+      }
+      if (ldrOk && s.technicalApproved === true) {
+        return { key: 'PENDING_COO', label: 'واقف عند اعتماد COO', note: `اعتمدها التيم ليدر والإدارة الفنية`, color: 'E0E7FF', textColor: '3730A3' };
+      }
+      if (ldrOk) {
+        return { key: 'PENDING_TECH', label: 'واقف عند الإدارة الفنية', note: `اعتمدها التيم ليدر (${s.teamLeader || '-'})`, color: 'E0F2FE', textColor: '075985' };
+      }
+      return { key: 'PENDING_LEADER', label: `واقف عند التيم ليدر (${s.teamLeader || '-'})`, note: 'بانتظار فحص واعتماد التيم ليدر', color: 'FFEDD5', textColor: '9A3412' };
+    };
+
+    const getPersonRoleLabel = (s) => {
+      if (s.isTechnicianSheet === true || s.submittedByRole === 'technician' || s.sheetSection === 'technicians') return 'فني';
+      return 'مهندس موقع';
+    };
+
+    const readyAtOfficer = [];
+    const pendingOtherDepts = [];
+    const deliveredToAccounts = [];
+
+    allSheets.forEach(s => {
+      const info = getStageInfo(s);
+      if (info.key === 'TO_PRINT' || info.key === 'BASKET') {
+        readyAtOfficer.push({ s, info });
+      } else if (info.key === 'DELIVERED') {
+        deliveredToAccounts.push({ s, info });
+      } else {
+        pendingOtherDepts.push({ s, info });
+      }
+    });
+
+    // ترتيب كل مجموعة لسهولة القراءة
+    const stageOrder = { TO_PRINT: 1, BASKET: 2, PENDING_LEADER: 1, PENDING_TECH: 2, PENDING_COO: 3, REJECTED: 4 };
+    readyAtOfficer.sort((a, b) => (stageOrder[a.info.key] || 9) - (stageOrder[b.info.key] || 9));
+    pendingOtherDepts.sort((a, b) => (stageOrder[a.info.key] || 9) - (stageOrder[b.info.key] || 9));
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'SYSCON - Systel Telecommunications';
+    wb.created = new Date();
+
+    const officerName = (window.currentUser && window.currentUser.name) ? window.currentUser.name : 'مسؤول الطباعة';
+    const reportDateStr = nowStr();
+
+    const styleHeaderRow = (row, bgHex) => {
+      row.height = 28;
+      row.eachCell(cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgHex } };
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFF' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        cell.border = {
+          top: { style: 'thin', color: { argb: '1E293B' } },
+          bottom: { style: 'medium', color: { argb: '0F172A' } },
+          left: { style: 'thin', color: { argb: 'CBD5E1' } },
+          right: { style: 'thin', color: { argb: 'CBD5E1' } }
+        };
+      });
+    };
+
+    const styleDataRow = (row, isAlt, statusColIdx, statusInfo) => {
+      row.height = 23;
+      row.eachCell((cell, colNumber) => {
+        cell.font = { name: 'Cairo', size: 10, color: { argb: '0F172A' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isAlt ? 'F8FAFC' : 'FFFFFF' } };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'E2E8F0' } },
+          bottom: { style: 'thin', color: { argb: 'E2E8F0' } },
+          left: { style: 'thin', color: { argb: 'E2E8F0' } },
+          right: { style: 'thin', color: { argb: 'E2E8F0' } }
+        };
+        if (colNumber === statusColIdx && statusInfo) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: statusInfo.color } };
+          cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: statusInfo.textColor } };
+        }
+      });
+    };
+
+    const styleTotalRow = (row) => {
+      row.height = 26;
+      row.eachCell(cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'E2E8F0' } };
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: '0F172A' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = {
+          top: { style: 'medium', color: { argb: '0F172A' } },
+          bottom: { style: 'double', color: { argb: '0F172A' } },
+          left: { style: 'thin', color: { argb: '94A3B8' } },
+          right: { style: 'thin', color: { argb: '94A3B8' } }
+        };
+      });
+    };
+
+    const sumGroup = (arr) => arr.reduce((acc, item) => {
+      const adv = parseFloat(item.s.advanceAmount) || 0;
+      const exp = calcExp(item.s);
+      acc.count += 1;
+      acc.adv += adv;
+      acc.exp += exp;
+      acc.net += (adv - exp);
+      return acc;
+    }, { count: 0, adv: 0, exp: 0, net: 0 });
+
+    // 1. شيت الملخص العام
+    const wsSum = wb.addWorksheet('ملخص الموقف العام', { views: [{ rightToLeft: true, showGridLines: true }] });
+    wsSum.mergeCells('A1:E1');
+    const t1 = wsSum.getCell('A1');
+    t1.value = 'شركة سيستل للاتصالات (SYSCON) — تقرير متابعة العهد والتصفيات';
+    t1.font = { name: 'Cairo', size: 15, bold: true, color: { argb: 'FFFFFF' } };
+    t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0F172A' } };
+    t1.alignment = { vertical: 'middle', horizontal: 'center' };
+    wsSum.getRow(1).height = 34;
+
+    wsSum.mergeCells('A2:E2');
+    const t2 = wsSum.getCell('A2');
+    t2.value = `إعداد: ${officerName}   |   تاريخ التقرير: ${reportDateStr}`;
+    t2.font = { name: 'Cairo', size: 10.5, bold: true, color: { argb: '0369A1' } };
+    t2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'E0F2FE' } };
+    t2.alignment = { vertical: 'middle', horizontal: 'center' };
+    wsSum.getRow(2).height = 24;
+
+    wsSum.addRow([]);
+    const sumHdr = wsSum.addRow(['القسم / الحالة', 'عدد التصفيات', 'إجمالي العهد (ج.م)', 'إجمالي المنصرف (ج.م)', 'صافي التصفية (ج.م)']);
+    styleHeaderRow(sumHdr, '1E3A8A');
+
+    const sReady = sumGroup(readyAtOfficer);
+    const sPending = sumGroup(pendingOtherDepts);
+    const sDelivered = sumGroup(deliveredToAccounts);
+
+    const summaryRowsData = [
+      { label: '1. جاهز للطباعة (عند مسؤول الطباعة حالياً)', data: sReady, bg: 'FEF3C7', fg: '92400E' },
+      { label: '2. واقفة عند باقي الإدارات (ليدر / فنية / COO / مرجعة)', data: sPending, bg: 'E0E7FF', fg: '3730A3' },
+      { label: '3. تم التسليم فعلياً للحسابات', data: sDelivered, bg: 'DCFCE7', fg: '166534' }
+    ];
+
+    summaryRowsData.forEach(r => {
+      const row = wsSum.addRow([r.label, r.data.count, r.data.adv, r.data.exp, r.data.net]);
+      row.height = 25;
+      row.eachCell((cell, colIdx) => {
+        cell.font = { name: 'Cairo', size: 10.5, bold: colIdx === 1, color: { argb: colIdx === 1 ? r.fg : '0F172A' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colIdx === 1 ? r.bg : 'FFFFFF' } };
+        cell.alignment = { vertical: 'middle', horizontal: colIdx === 1 ? 'right' : 'center' };
+        if (colIdx >= 3) cell.numFmt = '#,##0.00';
+        cell.border = { top: { style: 'thin', color: { argb: 'CBD5E1' } }, bottom: { style: 'thin', color: { argb: 'CBD5E1' } }, left: { style: 'thin', color: { argb: 'CBD5E1' } }, right: { style: 'thin', color: { argb: 'CBD5E1' } } };
+      });
+    });
+
+    const grandRow = wsSum.addRow([
+      'الإجمالي الكلي',
+      sReady.count + sPending.count + sDelivered.count,
+      sReady.adv + sPending.adv + sDelivered.adv,
+      sReady.exp + sPending.exp + sDelivered.exp,
+      sReady.net + sPending.net + sDelivered.net
+    ]);
+    styleTotalRow(grandRow);
+    [3, 4, 5].forEach(c => { grandRow.getCell(c).numFmt = '#,##0.00'; });
+
+    wsSum.columns = [{ width: 46 }, { width: 16 }, { width: 22 }, { width: 22 }, { width: 22 }];
+
+    // دالة مساعدة لبناء كل شيت تفصيلي
+    const buildDetailSheet = (sheetName, titleText, headerHex, list, extraColsHeaders, extraColsMapper) => {
+      const ws = wb.addWorksheet(sheetName, { views: [{ rightToLeft: true, showGridLines: true, state: 'frozen', ySplit: 3 }] });
+      const baseHeaders = ['#', 'كود التصفية', 'اسم الموقع', 'القسم', 'النشاط', 'الصفة', 'اسم المهندس / الفني', 'أعضاء الفريق (GROUP)', 'التيم ليدر', 'فترة العمل', 'العهدة (ج.م)', 'المنصرف (ج.م)', 'الصافي (ج.م)', 'الموقف الحالي'];
+      const allHeaders = baseHeaders.concat(extraColsHeaders);
+      const lastColLetter = ws.getColumn(allHeaders.length).letter;
+
+      ws.mergeCells(`A1:${lastColLetter}1`);
+      const titleCell = ws.getCell('A1');
+      titleCell.value = `${titleText} (${list.length} تصفية) — تاريخ التقرير: ${reportDateStr}`;
+      titleCell.font = { name: 'Cairo', size: 13, bold: true, color: { argb: 'FFFFFF' } };
+      titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: headerHex } };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.getRow(1).height = 30;
+
+      ws.addRow([]);
+      const hdrRow = ws.addRow(allHeaders);
+      styleHeaderRow(hdrRow, headerHex);
+
+      let tAdv = 0, tExp = 0, tNet = 0;
+      list.forEach(({ s, info }, idx) => {
+        const adv = parseFloat(s.advanceAmount) || 0;
+        const exp = calcExp(s);
+        const net = adv - exp;
+        tAdv += adv; tExp += exp; tNet += net;
+
+        const memsStr = Array.isArray(s.teamMembers) ? s.teamMembers.join('، ') : (s.teamMembers || '-');
+        const periodStr = `${s.startDate || '-'} إلى ${s.endDate || '-'}`;
+        const rowVals = [
+          idx + 1,
+          fmtCode(s),
+          s.siteName || '-',
+          s.department || '-',
+          s.activityType || '-',
+          getPersonRoleLabel(s),
+          s.submittedByEngineer || '-',
+          memsStr,
+          s.teamLeader || '-',
+          periodStr,
+          adv,
+          exp,
+          net,
+          info.label
+        ].concat(extraColsMapper(s, info));
+
+        const r = ws.addRow(rowVals);
+        styleDataRow(r, idx % 2 === 1, 14, info);
+        [11, 12, 13].forEach(c => { r.getCell(c).numFmt = '#,##0.00'; });
+      });
+
+      const totVals = new Array(allHeaders.length).fill('');
+      totVals[0] = 'الإجمالي';
+      totVals[1] = `${list.length} تصفية`;
+      totVals[10] = tAdv;
+      totVals[11] = tExp;
+      totVals[12] = tNet;
+      const totRow = ws.addRow(totVals);
+      styleTotalRow(totRow);
+      [11, 12, 13].forEach(c => { totRow.getCell(c).numFmt = '#,##0.00'; });
+
+      const widths = [6, 15, 22, 16, 15, 13, 24, 28, 22, 24, 15, 15, 15, 26];
+      extraColsHeaders.forEach(() => widths.push(24));
+      ws.columns = widths.map(w => ({ width: w }));
+      ws.autoFilter = { from: 'A3', to: `${lastColLetter}3` };
+    };
+
+    // 2. شيت العهد الجاهزة للطباعة (عند مسؤول الطباعة)
+    buildDetailSheet(
+      'جاهز للطباعة (عندي)',
+      'العهد والتصفيات الجاهزة للطباعة حالياً عند مسؤول الطباعة',
+      'B45309',
+      readyAtOfficer,
+      ['ملاحظات'],
+      (s, info) => [info.note]
+    );
+
+    // 3. شيت العهد الواقفة عند باقي الإدارات
+    buildDetailSheet(
+      'واقفة عند باقي الإدارات',
+      'العهد والتصفيات المعلقة حالياً عند باقي الإدارات (تيم ليدر / فنية / COO / مرجعة)',
+      '1E3A8A',
+      pendingOtherDepts,
+      ['ملاحظات / سبب الإرجاع'],
+      (s, info) => [info.note]
+    );
+
+    // 4. شيت العهد التي تم تسليمها فعلياً للحسابات
+    buildDetailSheet(
+      'تم التسليم للحسابات',
+      'العهد والتصفيات التي تم تسليمها فعلياً للحسابات',
+      '065F46',
+      deliveredToAccounts,
+      ['رقم الحافظة', 'تاريخ التسليم', 'بواسطة', 'مرات الطباعة'],
+      (s) => [
+        s.handoverBatchCode || '-',
+        s.deliveredToAccountsAt || s.hrConfirmedDate || '-',
+        s.deliveredToAccountsBy || s.hrConfirmedBy || '-',
+        parseInt(s.printCount || 1, 10)
+      ]
+    );
+
+    const buf = await wb.xlsx.writeBuffer();
+    const dStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    saveAs(
+      new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      `SYSCON_Print_Officer_Report_${dStr}.xlsx`
+    );
   };
 
   function showPostPrintConfirmModal(sheet) {
@@ -10025,48 +10163,6 @@
 })();
 </script>
 
-  <!-- القائمة الجانبية المنزلقة لتطبيق الموبايل (Mobile App Drawer) -->
-  <div id="sysconMobileDrawer" class="fixed inset-0 z-[180] bg-slate-950/75 backdrop-blur-sm hidden no-print" dir="rtl" onclick="if(event.target===this) closeMobileAppDrawer()">
-    <div id="sysconMobileDrawerPanel" class="w-[84%] max-w-[320px] h-full bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col overflow-hidden">
-      <!-- بطاقة المستخدم -->
-      <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="drawerUserAvatar" class="w-11 h-11 rounded-2xl bg-sky-600 text-white font-black text-base flex items-center justify-center shrink-0 shadow">S</div>
-          <div class="min-w-0">
-            <div id="drawerUserName" class="text-sm font-black text-white truncate">المستخدم</div>
-            <div id="drawerUserRole" class="text-[11px] font-bold text-emerald-400 truncate">-</div>
-          </div>
-        </div>
-        <button type="button" onclick="closeMobileAppDrawer()" class="sys-btn-sm bg-slate-800 text-slate-400 hover:text-white shrink-0">
-          <i data-lucide="x" class="lucide-inline"></i>
-        </button>
-      </div>
-
-      <!-- روابط البوابات والأدوات (تتحدث تلقائياً حسب صلاحيات المستخدم) -->
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
-        <div class="space-y-1.5">
-          <div class="text-[10.5px] font-black text-slate-400 px-2">البوابات والأقسام</div>
-          <div id="drawerNavItems" class="space-y-1.5"></div>
-        </div>
-
-        <div id="drawerToolsSection" class="space-y-1.5 pt-2 border-t border-slate-800">
-          <div class="text-[10.5px] font-black text-slate-400 px-2">أدوات وإدارة</div>
-          <div id="drawerToolItems" class="space-y-1.5"></div>
-        </div>
-      </div>
-
-      <!-- تذييل القائمة الجانبية -->
-      <div class="p-3.5 bg-slate-950 border-t border-slate-800 space-y-2">
-        <button type="button" onclick="closeMobileAppDrawer(); showPwaModalManual();" class="sys-btn w-full justify-start bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
-          <i data-lucide="download" class="lucide-inline"></i><span>تثبيت التطبيق على الهاتف</span>
-        </button>
-        <button type="button" onclick="closeMobileAppDrawer(); handleLogout();" class="sys-btn w-full justify-start bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60">
-          <i data-lucide="log-out" class="lucide-inline"></i><span>تسجيل الخروج</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- مودال إدارة وإرسال الكومنتات الإلزامية (لمدير النظام) -->
   <div id="directCommentManagerModal" class="fixed inset-0 z-[160] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto no-print">
     <div class="sys-card border-purple-500/60 max-w-3xl w-full p-5 sm:p-6 space-y-4 my-6 text-slate-100">
@@ -10076,7 +10172,7 @@
             <i data-lucide="message-square-warning" class="lucide-md"></i>
           </div>
           <div>
-            <h3 class="text-sm font-black text-white">إرسال كومنت إلزامي لمستخدم</h3>
+            <h3 class="text-sm font-black text-white">مراسلة المستخدم</h3>
             <p class="text-[11px] text-slate-400">يظهر فور فتح المستخدم للبرنامج ولا يختفي إلا بعد إرسال رد</p>
           </div>
         </div>
@@ -10097,19 +10193,19 @@
           </div>
         </div>
         <div>
-          <label class="block font-bold text-amber-300 mb-1">نص الكومنت / التوجيه الإلزامي *</label>
+          <label class="block font-bold text-amber-300 mb-1">النص / التوجيه الإلزامي *</label>
           <textarea id="dcCommentBody" rows="3" placeholder="اكتب رسالتك هنا... لن يتمكن المستخدم من إغلاق الشاشة إلا بعد الرد." class="sys-input w-full p-3 leading-relaxed"></textarea>
         </div>
         <div class="flex justify-end">
           <button type="button" onclick="sendMandatoryUserComment()" class="sys-btn bg-purple-600 hover:bg-purple-500 text-white px-5">
-            <i data-lucide="send" class="lucide-inline"></i><span>إرسال الكومنت الإلزامي</span>
+            <i data-lucide="send" class="lucide-inline"></i><span>إرسال الاشعار الإلزامي</span>
           </button>
         </div>
       </div>
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-black text-white">سجل الكومنتات المرسلة والردود</h4>
+          <h4 class="text-xs font-black text-white">سجل المراسلات</h4>
           <span id="dcHistoryCountBadge" class="text-[11px] text-slate-400 font-bold">0 رسالة</span>
         </div>
         <div id="dcHistoryList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
@@ -10117,7 +10213,7 @@
     </div>
   </div>
 
-  <!-- نافذة الكومنت الإلزامي التي تحجب الشاشة لدى المستخدم حتى يرد -->
+  <!-- نافذة الاشعار الإلزامي التي تحجب الشاشة لدى المستخدم حتى يرد -->
   <div id="mandatoryCommentBlockingModal" class="fixed inset-0 z-[260] bg-slate-950/95 backdrop-blur-xl hidden items-center justify-center p-4 no-print select-none" dir="rtl">
     <div class="sys-card border-2 border-amber-500/80 max-w-lg w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -10142,7 +10238,7 @@
       </div>
 
       <div class="space-y-2 text-xs">
-        <label class="block font-black text-emerald-400">ردك على الكومنت (إلزامي لمتابعة العمل على النظام) *</label>
+        <label class="block font-black text-emerald-400">ردك على الاشعار (إلزامي لمتابعة العمل على النظام) *</label>
         <textarea id="mcReplyInput" rows="3" placeholder="اكتب ردك بوضوح هنا..." class="sys-input w-full p-3 leading-relaxed select-text"></textarea>
         <p id="mcReplyError" class="hidden text-[11px] text-rose-400 font-bold">يرجى كتابة رد واضح أولاً لإغلاق هذه الرسالة.</p>
       </div>
@@ -10154,17 +10250,8 @@
   </div>
 
   <script>
-  (function initSysconMobileAppThemeAndComments() {
+  (function initThemeAndMandatoryCommentsModule() {
     "use strict";
-
-    // --------------------------------------------------------
-    // 0) تسجيل Service Worker لدعم PWA وتحويل APK عبر PWABuilder
-    // --------------------------------------------------------
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
 
     const ADMIN_EMAILS = ["yasser.awad.systel@gmail.com", "yasser.awad.systel@gmail.co"];
     const COLLECTION_NAME = "engineer_notifications";
@@ -10198,9 +10285,7 @@
       }
     }
 
-    // --------------------------------------------------------
     // 1) تهيئة وتبديل الوضع النهاري / الليلي وتحديث الأيقونة
-    // --------------------------------------------------------
     function applyThemeState(theme) {
       const mode = theme === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', mode);
@@ -10223,186 +10308,7 @@
 
     applyThemeState(localStorage.getItem('syscon_theme_mode') || 'dark');
 
-    // --------------------------------------------------------
-    // 2) تحويل جداول اللوحات لكروت تلقائياً على الموبايل (data-label)
-    // --------------------------------------------------------
-    const CARD_TBODY_IDS = [
-      'leaderTableBody',
-      'techStaffTableBody',
-      'techTableBody',
-      'hrTableBody',
-      'mySheetsTableBody',
-      'mpTableBody',
-      'mpExtraVisitsTableBody'
-    ];
-
-    function decorateTableForMobileCards(tbody) {
-      if (!tbody) return;
-      const table = tbody.closest('table');
-      if (!table) return;
-      table.classList.add('sys-mobile-cards-table');
-      const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
-      if (!headers.length) return;
-      tbody.querySelectorAll('tr').forEach(tr => {
-        const tds = tr.querySelectorAll('td');
-        if (tds.length <= 1) return; // empty state row
-        tds.forEach((td, idx) => {
-          if (headers[idx] && !td.getAttribute('data-label')) {
-            td.setAttribute('data-label', headers[idx]);
-          }
-        });
-      });
-    }
-
-    function initMobileCardTablesObserver() {
-      CARD_TBODY_IDS.forEach(id => {
-        const tbody = document.getElementById(id);
-        if (!tbody) return;
-        decorateTableForMobileCards(tbody);
-        const obs = new MutationObserver(() => decorateTableForMobileCards(tbody));
-        obs.observe(tbody, { childList: true });
-      });
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initMobileCardTablesObserver);
-    } else {
-      initMobileCardTablesObserver();
-    }
-
-    window.toggleMobileSheetFitMode = function() {
-      const modal = document.getElementById('clearanceModal');
-      const btn = document.getElementById('btnToggleMobileSheetFit');
-      if (!modal) return;
-      const isFit = modal.classList.toggle('mobile-fit-sheet');
-      if (btn) {
-        btn.innerHTML = isFit
-          ? '<i data-lucide="minimize-2" class="lucide-inline"></i><span>حجم طبيعي</span>'
-          : '<i data-lucide="maximize-2" class="lucide-inline"></i><span>ملاءمة للشاشة</span>';
-        refreshLucide();
-      }
-    };
-
-    // --------------------------------------------------------
-    // 3) القائمة الجانبية لتطبيق الموبايل (Mobile App Drawer)
-    // --------------------------------------------------------
-    function isElVisible(el) {
-      if (!el) return false;
-      if (el.classList.contains('hidden')) return false;
-      const st = el.style.display;
-      if (st === 'none') return false;
-      return true;
-    }
-
-    function populateMobileDrawer() {
-      const name = window.currentUser?.name || document.getElementById('headerUserName')?.textContent || 'المستخدم';
-      const role = window.currentUser?.jobTitle || document.getElementById('headerUserRole')?.textContent || '-';
-      const av = document.getElementById('drawerUserAvatar');
-      if (av) av.textContent = String(name).trim().charAt(0).toUpperCase() || 'S';
-      const dn = document.getElementById('drawerUserName');
-      if (dn) dn.textContent = name;
-      const dr = document.getElementById('drawerUserRole');
-      if (dr) dr.textContent = role;
-
-      const activeMode = window.currentUser?.activeViewMode || 'leader';
-      const navDefs = [
-        { btnId: 'btnSwitchLeader', mode: 'leader', label: 'الإدارة والاعتماد', icon: 'briefcase', badgeId: 'badgePendingCount' },
-        { btnId: 'btnSwitchTechnicians', mode: 'technicians', label: 'قسم الفنيين', icon: 'user-cog', badgeId: 'badgeTechniciansPendingCount' },
-        { btnId: 'btnSwitchTech', mode: 'technical', label: 'الإدارة الفنية', icon: 'wrench', badgeId: null },
-        { btnId: 'btnSwitchHr', mode: 'hr', label: 'المراجعة المالية HR', icon: 'landmark', badgeId: 'badgeHrPendingCount' },
-        { btnId: 'btnSwitchKpi', mode: 'kpi', label: 'مؤشرات الأداء والـ BOM', icon: 'bar-chart-3', badgeId: null },
-        { btnId: 'btnSwitchManpower', mode: 'manpower', label: 'منظومة Manpower', icon: 'users', badgeId: null },
-        { btnId: 'btnSwitchEngineer', mode: 'engineer', label: 'بوابة المهندس', icon: 'hard-hat', badgeId: null }
-      ];
-
-      const navContainer = document.getElementById('drawerNavItems');
-      if (navContainer) {
-        navContainer.innerHTML = navDefs
-          .filter(item => isElVisible(document.getElementById(item.btnId)))
-          .map(item => {
-            const isAct = activeMode === item.mode;
-            const bEl = item.badgeId ? document.getElementById(item.badgeId) : null;
-            const bVal = bEl && !bEl.classList.contains('hidden') ? (bEl.textContent || '').trim() : '';
-            const showBadge = bVal && bVal !== '0';
-            return `
-              <button type="button" onclick="closeMobileAppDrawer(); setAppMode('${item.mode}');"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isAct ? 'bg-sky-600 text-white shadow' : 'bg-slate-950/70 hover:bg-slate-800 text-slate-200 border border-slate-800'}">
-                <span class="flex items-center gap-2.5">
-                  <i data-lucide="${item.icon}" class="lucide-inline"></i>
-                  <span>${item.label}</span>
-                </span>
-                ${showBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">${esc(bVal)}</span>` : ''}
-              </button>
-            `;
-          }).join('');
-      }
-
-      const toolDefs = [
-        { btnId: 'btnAdminDirectCommentModal', label: 'كومنت إلزامي ليوزر', icon: 'message-square-warning', fn: 'openDirectCommentManagerModal()', badgeId: 'badgePendingDirectComments', color: 'text-purple-300' },
-        { btnId: 'btnAdminPermissionsModal', label: 'إدارة الصلاحيات', icon: 'shield', fn: 'openMasterPermissionsManagerModal()', color: 'text-indigo-300' },
-        { btnId: 'btnHeaderEngineerWallet', label: 'كشف العهد والذمم', icon: 'wallet', fn: 'openEngineerWalletModal()', color: 'text-emerald-300' },
-        { btnId: 'btnMasterMaintToggle', label: 'وضع الصيانة', icon: 'wrench', fn: 'toggleSystemMaintenanceMode()', color: 'text-amber-300' },
-        { btnId: 'btnSysBackupJson', label: 'نسخة احتياطية JSON', icon: 'database-backup', fn: 'downloadSystemFullBackupJson()', color: 'text-sky-300' },
-        { always: true, label: 'تغيير كلمة المرور', icon: 'key-round', fn: 'openChangePasswordModal()', color: 'text-slate-200' }
-      ];
-
-      const toolsContainer = document.getElementById('drawerToolItems');
-      if (toolsContainer) {
-        toolsContainer.innerHTML = toolDefs
-          .filter(t => t.always || isElVisible(document.getElementById(t.btnId)))
-          .map(t => {
-            const bEl = t.badgeId ? document.getElementById(t.badgeId) : null;
-            const bVal = bEl && !bEl.classList.contains('hidden') ? (bEl.textContent || '').trim() : '';
-            const showBadge = bVal && bVal !== '0';
-            return `
-              <button type="button" onclick="closeMobileAppDrawer(); ${t.fn};"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-950/60 hover:bg-slate-800 border border-slate-800/80 ${t.color} cursor-pointer">
-                <span class="flex items-center gap-2.5">
-                  <i data-lucide="${t.icon}" class="lucide-inline"></i>
-                  <span>${t.label}</span>
-                </span>
-                ${showBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">${esc(bVal)}</span>` : ''}
-              </button>
-            `;
-          }).join('');
-      }
-      refreshLucide();
-    }
-
-    window.openMobileAppDrawer = function() {
-      populateMobileDrawer();
-      const d = document.getElementById('sysconMobileDrawer');
-      if (!d) return;
-      d.classList.remove('hidden');
-      requestAnimationFrame(() => d.classList.add('open'));
-      document.body.style.overflow = 'hidden';
-    };
-
-    window.closeMobileAppDrawer = function() {
-      const d = document.getElementById('sysconMobileDrawer');
-      if (!d) return;
-      d.classList.remove('open');
-      setTimeout(() => {
-        d.classList.add('hidden');
-        const blockingOpen = !document.getElementById('mandatoryCommentBlockingModal')?.classList.contains('hidden');
-        if (!blockingOpen) document.body.style.overflow = '';
-      }, 240);
-    };
-
-    // مزامنة شارة الإشعارات في الشريط السفلي للموبايل
-    setInterval(() => {
-      const topB = document.getElementById('badgeUnreadNotifications');
-      const mobB = document.getElementById('mobileBottomNotifDot');
-      if (topB && mobB) {
-        const hidden = topB.classList.contains('hidden') || topB.textContent.trim() === '0';
-        mobB.classList.toggle('hidden', hidden);
-        mobB.textContent = topB.textContent;
-      }
-    }, 1500);
-
-    // --------------------------------------------------------
-    // 4) نظام الكومنت الإلزامي (توافق كامل مع قواعد Firestore)
-    // --------------------------------------------------------
+    // 2) نظام الاشعار الإلزامي (يعتمد على create/add فقط ليتوافق 100% مع قواعد Firestore)
     function recomputeAndRenderAll() {
       if (!window.currentUser?.id) return;
       const myId = String(window.currentUser.id).trim();
@@ -10586,6 +10492,7 @@
       const dateStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
 
       try {
+        // إنشاء سجل الرد وإشعار المدير في خطوة واحدة (تستخدم add المسموح بها دائماً)
         await db.collection(COLLECTION_NAME).add({
           isMandatoryReply: true,
           parentCommentId: active.id,
@@ -10597,8 +10504,8 @@
           recipientId: active.senderId || '',
           targetEmail: String(active.senderEmail || '').toLowerCase().trim(),
           targetName: active.senderName || 'مدير النظام',
-          siteName: active.title || 'رد على كومنت إلزامي',
-          actionTitle: 'رد على كومنت إلزامي',
+          siteName: active.title || 'رد على الاشعار إلزامي',
+          actionTitle: 'رد على الاشعار إلزامي',
           message: `ردّ (${window.currentUser.name || 'المستخدم'}) على رسالتك: "${replyText}"`,
           performedBy: window.currentUser.name || '-',
           dateString: dateStr,
@@ -10606,6 +10513,7 @@
           isRead: false
         });
 
+        // محاولة تحديث المستند الأصلي بصمت (لا تؤثر لو كانت الصلاحية مقيدة)
         db.collection(COLLECTION_NAME).doc(active.id).update({
           status: 'replied',
           replyText,
@@ -10622,6 +10530,7 @@
       }
     };
 
+    // 3) نافذة الإرسال والمتابعة لمدير النظام
     function updateAdminCommentsBadge() {
       const badge = document.getElementById('badgePendingDirectComments');
       if (!badge) return;
@@ -10651,7 +10560,7 @@
 
       if (cntEl) cntEl.textContent = `${allSentComments.length} رسالة`;
       if (allSentComments.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs font-bold">لا توجد كومنتات مرسلة حتى الآن.</div>`;
+        listEl.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs font-bold">لا توجد اشعارات مرسلة حتى الآن.</div>`;
         return;
       }
 
@@ -10717,7 +10626,7 @@
       const message = (document.getElementById('dcCommentBody')?.value || '').trim();
 
       if (!targetId) return alert('يرجى اختيار المستخدم المستهدف.');
-      if (!message) return alert('يرجى كتابة نص الكومنت أولاً.');
+      if (!message) return alert('يرجى كتابة نص الرسالة أولاً.');
 
       const now = new Date();
       const dateStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
@@ -10748,17 +10657,18 @@
 
         document.getElementById('dcCommentTitle').value = '';
         document.getElementById('dcCommentBody').value = '';
-        alert(`تم إرسال الكومنت الإلزامي إلى (${targetName}) بنجاح، وسيظهر له فور فتح الشاشة.`);
+        alert(`تم الارسال إلى (${targetName}) بنجاح، وسيظهر له فور فتح الشاشة.`);
       } catch (e) {
         alert('خطأ أثناء الإرسال: ' + e.message);
       }
     };
 
     window.deleteMandatoryComment = async function(docId) {
-      if (!isAdminUser() || !confirm('حذف هذا الكومنت من السجل؟')) return;
+      if (!isAdminUser() || !confirm('حذف هذا الاشعار من السجل؟')) return;
       try {
         await db.collection(COLLECTION_NAME).doc(docId).delete();
       } catch (e) {
+        // لو الحذف المباشر مقيد في قواعد Firestore، نضيف علامة حذف ناعم عبر add
         try {
           await db.collection(COLLECTION_NAME).add({
             isMandatoryDelete: true,
