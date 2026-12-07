@@ -1053,6 +1053,9 @@
           <button type="button" id="btnHeaderFullReport" onclick="openFullSystemReportModal()" class="sys-btn bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="file-spreadsheet" class="lucide-inline"></i><span>التقرير الشامل</span>
           </button>
+          <button type="button" id="btnHeaderEngineerMonthlyPdf" onclick="window.openEngineerMonthlyPdfModal()" class="sys-btn bg-rose-600 hover:bg-rose-500 text-white">
+            <i data-lucide="file-text" class="lucide-inline"></i><span>تقرير مهندس PDF</span>
+          </button>
         </div>
       </div>
 
@@ -1846,6 +1849,9 @@
           </select>
           <button type="button" onclick="exportHrCurrentViewToExcel()" class="sys-btn-sm bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="file-spreadsheet" class="lucide-inline"></i><span>Excel</span>
+          </button>
+          <button type="button" onclick="window.openEngineerMonthlyPdfModal()" class="sys-btn-sm bg-rose-600 hover:bg-rose-500 text-white">
+            <i data-lucide="file-text" class="lucide-inline"></i><span>تقرير مهندس PDF</span>
           </button>
         </div>
       </div>
@@ -10684,6 +10690,466 @@
         } catch (err) {
           alert('تعذر الحذف: ' + err.message);
         }
+      }
+    };
+  })();
+  </script>
+
+  <script>
+  (function initSysconEngineerMonthlyPdfModule() {
+    "use strict";
+
+    function esc(s) {
+      if (s === null || s === undefined) return '';
+      return String(s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function normArLocal(s) {
+      return String(s || '')
+        .replace(/^(م|مهندس|eng|تيم ليدر|ليدر|الليدر)[\.\s\/\-:]+/gi, '')
+        .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+        .replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
+    function calcSheetExp(s) {
+      return (s && Array.isArray(s.items)) ? s.items.reduce((a, b) => a + (parseFloat(b.amount) || 0), 0) : 0;
+    }
+
+    function fmtCode(s) {
+      if (typeof window.getSysconFormattedCode === 'function') return window.getSysconFormattedCode(s);
+      const raw = String(s?.sheetNumber || '').trim();
+      if (/^SYS-\d+$/i.test(raw)) return raw.toUpperCase();
+      return `SYS-${String(s?.createdAt || Date.now()).slice(-6)}`;
+    }
+
+    function parseSheetYearMonth(s) {
+      if (!s) return '';
+      const candidates = [s.startDate, s.endDate];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const c = String(raw).trim();
+        const m1 = c.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+        if (m1) return `${m1[3]}-${String(m1[2]).padStart(2, '0')}`;
+        const m2 = c.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+        if (m2) return `${m2[1]}-${String(m2[2]).padStart(2, '0')}`;
+      }
+      if (s.createdAt) {
+        const d = new Date(s.createdAt);
+        if (!isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function formatArabicMonthLabel(ym) {
+      if (!ym || ym === 'ALL') return 'جميع الشهور';
+      const parts = ym.split('-');
+      if (parts.length !== 2) return ym;
+      const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      const mName = monthsAr[mIdx] || parts[1];
+      return `${mName} ${parts[0]} (${ym})`;
+    }
+
+    function classifySheetForEngineerReport(s) {
+      const st = String(s.status || '').toUpperCase().trim();
+      if (st === 'REJECTED' || s.isRejected === true) {
+        const reason = s.cancelReason || s.rejectionReason || s.technicalReturnReason || 'مطلوب تعديل البيانات';
+        return { bucket: 'PENDING', statusText: `مرجعة للتعديل (${reason})` };
+      }
+      if (s.deliveredToAccounts === true || s.hrConfirmed === true) {
+        return { bucket: 'DELIVERED', statusText: 'تم التسليم للحسابات' };
+      }
+      const cooOk = (s.cooApproved === true || s.isCooApproved === true);
+      const ldrOk = st === 'APPROVED' || s.isApproved === true || Boolean(s.signatureData);
+      const isSelfLdr = (s.sheetType === 'LEADER_DIRECT' || s.isLeaderDirect === true);
+      if (cooOk && (isSelfLdr || (ldrOk && s.technicalApproved === true))) {
+        return {
+          bucket: 'READY',
+          statusText: s.printedReadyForHandover === true ? 'مطبوعة — بسلة التسليم' : 'جاهزة للطباعة والتسليم'
+        };
+      }
+      if (isSelfLdr) return { bucket: 'PENDING', statusText: 'بانتظار اعتماد COO (مسار مباشر)' };
+      if (ldrOk && s.technicalApproved === true) return { bucket: 'PENDING', statusText: 'بانتظار اعتماد COO' };
+      if (ldrOk) return { bucket: 'PENDING', statusText: 'بانتظار الإدارة الفنية' };
+      return { bucket: 'PENDING', statusText: `بانتظار التيم ليدر (${s.teamLeader || '-'})` };
+    }
+
+    function getAllEngineersList() {
+      const map = new Map();
+      (window.cachedClearancesList || []).forEach(s => {
+        const nm = String(s.submittedByEngineer || '').trim();
+        if (nm) {
+          const key = normArLocal(nm);
+          if (!map.has(key)) map.set(key, nm);
+        }
+      });
+      (window.cachedUsersList || []).forEach(u => {
+        if (!u || u.isSystemConfigDoc) return;
+        const r = String(u.role || '').toLowerCase();
+        if (r === 'engineer' || r === 'technician' || r === 'leader') {
+          const nm = String(u.name || u.fullName || '').trim();
+          if (nm) {
+            const key = normArLocal(nm);
+            if (!map.has(key)) map.set(key, nm);
+          }
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
+    }
+
+    function getFilteredData(engName, ym) {
+      const targetKey = normArLocal(engName);
+      const all = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
+      const matched = all.filter(s => {
+        if (normArLocal(s.submittedByEngineer || '') !== targetKey) return false;
+        if (ym && ym !== 'ALL') {
+          if (parseSheetYearMonth(s) !== ym) return false;
+        }
+        return true;
+      });
+
+      const delivered = [];
+      const ready = [];
+      const pending = [];
+
+      matched.forEach(s => {
+        const cls = classifySheetForEngineerReport(s);
+        const item = { s, statusText: cls.statusText };
+        if (cls.bucket === 'DELIVERED') delivered.push(item);
+        else if (cls.bucket === 'READY') ready.push(item);
+        else pending.push(item);
+      });
+
+      const sumArr = arr => arr.reduce((acc, x) => {
+        const adv = parseFloat(x.s.advanceAmount) || 0;
+        const exp = calcSheetExp(x.s);
+        acc.count += 1;
+        acc.adv += adv;
+        acc.exp += exp;
+        acc.net += (adv - exp);
+        return acc;
+      }, { count: 0, adv: 0, exp: 0, net: 0 });
+
+      return {
+        all: matched,
+        delivered, ready, pending,
+        sDel: sumArr(delivered),
+        sReady: sumArr(ready),
+        sPend: sumArr(pending),
+        sAll: sumArr(matched.map(s => ({ s })))
+      };
+    }
+
+    window.updateEngineerMonthlyPdfPreview = function() {
+      const eng = document.getElementById('empPdfEngSelect')?.value || '';
+      const allMonthsChk = document.getElementById('empPdfAllMonthsChk')?.checked;
+      const ym = allMonthsChk ? 'ALL' : (document.getElementById('empPdfMonthInput')?.value || '');
+      const monthInp = document.getElementById('empPdfMonthInput');
+      if (monthInp) monthInp.disabled = !!allMonthsChk;
+
+      const box = document.getElementById('empPdfLivePreviewBox');
+      if (!box) return;
+      if (!eng) {
+        box.innerHTML = '<div class="text-center text-slate-400 py-4 text-xs font-bold">اختر المهندس أولاً لعرض الموقف</div>';
+        return;
+      }
+
+      const d = getFilteredData(eng, ym);
+      box.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 font-bold block">إجمالي التصفيات</span>
+            <strong class="text-lg font-black text-white font-mono">${d.sAll.count}</strong>
+          </div>
+          <div class="bg-emerald-950/30 p-3 rounded-xl border border-emerald-700/50">
+            <span class="text-[10px] text-emerald-300 font-bold block">اتسلمت للحسابات</span>
+            <strong class="text-lg font-black text-emerald-400 font-mono">${d.sDel.count}</strong>
+          </div>
+          <div class="bg-sky-950/30 p-3 rounded-xl border border-sky-700/50">
+            <span class="text-[10px] text-sky-300 font-bold block">جاهزة للتسليم</span>
+            <strong class="text-lg font-black text-sky-400 font-mono">${d.sReady.count}</strong>
+          </div>
+          <div class="bg-amber-950/30 p-3 rounded-xl border border-amber-700/50">
+            <span class="text-[10px] text-amber-300 font-bold block">لسه متعتمدتش</span>
+            <strong class="text-lg font-black text-amber-400 font-mono">${d.sPend.count}</strong>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center text-xs mt-2.5">
+          <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">إجمالي العهد</span>
+            <strong class="text-sm font-black text-white font-mono">${d.sAll.adv.toLocaleString()} ج.م</strong>
+          </div>
+          <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">إجمالي المنصرف</span>
+            <strong class="text-sm font-black text-cyan-400 font-mono">${d.sAll.exp.toLocaleString()} ج.م</strong>
+          </div>
+          <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+            <span class="text-[10px] text-slate-400 block">صافي الموقف</span>
+            <strong class="text-sm font-black font-mono ${d.sAll.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${d.sAll.net.toLocaleString()} ج.م</strong>
+          </div>
+        </div>
+      `;
+    };
+
+    window.openEngineerMonthlyPdfModal = function() {
+      document.getElementById('engineerMonthlyPdfModal')?.remove();
+      const engineers = getAllEngineersList();
+      const now = new Date();
+      const defMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const modal = document.createElement('div');
+      modal.id = 'engineerMonthlyPdfModal';
+      modal.className = 'fixed inset-0 z-[170] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 no-print overflow-y-auto';
+      modal.innerHTML = `
+        <div class="sys-card border-rose-500/50 max-w-2xl w-full p-6 space-y-5 my-6 text-slate-100">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center">
+                <i data-lucide="file-text" class="lucide-md"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-black text-white">تقرير تصفيات مهندس شهري (PDF)</h3>
+                <p class="text-[11px] text-slate-400">ملخص الموقف العام + المسلّم للحسابات + الجاهز للتسليم + غير المعتمد</p>
+              </div>
+            </div>
+            <button type="button" onclick="document.getElementById('engineerMonthlyPdfModal').remove()" class="sys-btn-sm bg-slate-800 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="lucide-inline"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-300 mb-1.5">اختر المهندس / الفني *</label>
+              <select id="empPdfEngSelect" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2.5 font-bold text-sky-300">
+                ${engineers.length === 0 ? '<option value="">لا يوجد مهندسون</option>' : engineers.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-300 mb-1.5">اختر الشهر والسنة *</label>
+              <input type="month" id="empPdfMonthInput" value="${defMonth}" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2 font-mono font-bold">
+              <label class="inline-flex items-center gap-1.5 mt-2 text-[11px] text-slate-400 cursor-pointer">
+                <input type="checkbox" id="empPdfAllMonthsChk" onchange="window.updateEngineerMonthlyPdfPreview()" class="accent-rose-500 w-3.5 h-3.5">
+                <span>سحب جميع الشهور بدون تحديد شهر</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="empPdfLivePreviewBox" class="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800"></div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+            <button type="button" onclick="document.getElementById('engineerMonthlyPdfModal').remove()" class="sys-btn bg-slate-800 hover:bg-slate-700 text-slate-300">إغلاق</button>
+            <button type="button" id="btnRunEngineerMonthlyPdf" onclick="window.downloadEngineerMonthlyPdfReport()" class="sys-btn px-6 bg-rose-600 hover:bg-rose-500 text-white shadow-lg">
+              <i data-lucide="file-down" class="lucide-inline"></i><span>تحميل التقرير PDF</span>
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+      window.updateEngineerMonthlyPdfPreview();
+    };
+
+    window.downloadEngineerMonthlyPdfReport = async function() {
+      if (typeof html2pdf === 'undefined') return alert('مكتبة تحميل PDF غير متاحة حالياً.');
+      const eng = document.getElementById('empPdfEngSelect')?.value || '';
+      const allMonthsChk = document.getElementById('empPdfAllMonthsChk')?.checked;
+      const ym = allMonthsChk ? 'ALL' : (document.getElementById('empPdfMonthInput')?.value || '');
+      if (!eng) return alert('يرجى اختيار المهندس أولاً.');
+      if (!allMonthsChk && !ym) return alert('يرجى اختيار الشهر أولاً.');
+
+      const d = getFilteredData(eng, ym);
+      if (d.sAll.count === 0) {
+        return alert(`لا توجد تصفيات مسجلة للمهندس (${eng}) خلال ${formatArabicMonthLabel(ym)}.`);
+      }
+
+      const btn = document.getElementById('btnRunEngineerMonthlyPdf');
+      const prevBtnHtml = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerText = 'جاري تجهيز ملف PDF...'; }
+
+      const now = new Date();
+      const genDateStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
+      const periodText = formatArabicMonthLabel(ym);
+
+      const buildSectionTable = (title, accentBg, accentBorder, accentText, arr, extraHeader, extraMapper) => {
+        const rowsHtml = arr.length === 0
+          ? `<tr><td colspan="9" style="padding:10px;text-align:center;color:#64748b;font-weight:700;">لا توجد تصفيات في هذا القسم خلال الفترة المحددة</td></tr>`
+          : arr.map(({ s, statusText }, i) => {
+              const adv = parseFloat(s.advanceAmount) || 0;
+              const exp = calcSheetExp(s);
+              const net = adv - exp;
+              const bg = i % 2 === 1 ? '#f8fafc' : '#ffffff';
+              return `
+                <tr style="background:${bg};page-break-inside:avoid;">
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-weight:700;">${i + 1}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:#0369a1;">${esc(fmtCode(s))}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:800;">${esc(s.siteName || '-')}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;">${esc(s.department || '-')} <div style="font-size:9px;color:#475569;">${esc(s.activityType || '')}</div></td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-size:9.5px;">${esc(s.startDate || '-')} ← ${esc(s.endDate || '-')}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:700;">${adv.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:#0284c7;">${exp.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:${net >= 0 ? '#047857' : '#be123c'};">${net.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:700;font-size:9.5px;">${esc(extraMapper(s, statusText))}</td>
+                </tr>
+              `;
+            }).join('');
+
+        const totAdv = arr.reduce((a, x) => a + (parseFloat(x.s.advanceAmount) || 0), 0);
+        const totExp = arr.reduce((a, x) => a + calcSheetExp(x.s), 0);
+        const totNet = totAdv - totExp;
+
+        return `
+          <div style="margin-top:14px;">
+            <div style="background:${accentBg};border-right:4px solid ${accentBorder};color:${accentText};padding:6px 12px;font-weight:900;font-size:12px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;align-items:center;">
+              <span>${title}</span>
+              <span style="font-size:11px;">العدد: ${arr.length} تصفية</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;background:#ffffff;">
+              <thead>
+                <tr style="background:#0f172a;color:#ffffff;">
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:30px;">#</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:85px;">الكود</th>
+                  <th style="border:1px solid #1e293b;padding:6px 6px;">الموقع</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:110px;">القسم / النشاط</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:125px;">فترة العمل</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">العهدة</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">المنصرف</th>
+                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">الصافي</th>
+                  <th style="border:1px solid #1e293b;padding:6px 6px;width:170px;">${extraHeader}</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+              ${arr.length > 0 ? `
+                <tfoot>
+                  <tr style="background:#e2e8f0;font-weight:900;font-size:10.5px;">
+                    <td colspan="5" style="border:1px solid #94a3b8;padding:6px;text-align:center;">إجمالي القسم (${arr.length} تصفية)</td>
+                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;">${totAdv.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;color:#0369a1;">${totExp.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;color:${totNet >= 0 ? '#047857' : '#be123c'};">${totNet.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;">ج.م</td>
+                  </tr>
+                </tfoot>
+              ` : ''}
+            </table>
+          </div>
+        `;
+      };
+
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:fixed;top:0;left:0;width:1040px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:14px 18px;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;';
+
+      stage.innerHTML = `
+        <div style="border:1.5px solid #0f172a;border-radius:10px;padding:14px 16px;background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0284c7;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:16px;font-weight:900;color:#0f172a;">شركة سيستل للاتصالات (SYSCON)</div>
+              <div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:2px;">كشف وتقرير موقف التصفيات الشهري للمهندس</div>
+            </div>
+            <div style="text-align:left;font-size:11px;line-height:1.7;">
+              <div><strong>المهندس:</strong> <span style="color:#0f172a;font-weight:900;">${esc(eng)}</span></div>
+              <div><strong>الفترة:</strong> <span style="color:#0369a1;font-weight:900;">${esc(periodText)}</span></div>
+              <div style="color:#64748b;font-size:9.5px;">تاريخ الاستخراج: ${esc(genDateStr)}</div>
+            </div>
+          </div>
+
+          <div style="font-weight:900;font-size:12px;color:#0f172a;margin-bottom:6px;">أولاً: ملخص الموقف العام</div>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:12px;">
+            <thead>
+              <tr style="background:#1e3a8a;color:#ffffff;">
+                <th style="border:1px solid #1e293b;padding:6px;">الحالة / التصنيف</th>
+                <th style="border:1px solid #1e293b;padding:6px;width:95px;">عدد التصفيات</th>
+                <th style="border:1px solid #1e293b;padding:6px;width:130px;">إجمالي العهد (ج.م)</th>
+                <th style="border:1px solid #1e293b;padding:6px;width:130px;">إجمالي المنصرف (ج.م)</th>
+                <th style="border:1px solid #1e293b;padding:6px;width:130px;">صافي التصفية (ج.م)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:#f0fdf4;">
+                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#166534;">1. تصفيات تم تسليمها للحسابات</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sDel.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sDel.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sDel.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sDel.net.toLocaleString()}</td>
+              </tr>
+              <tr style="background:#f0f9ff;">
+                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#075985;">2. تصفيات جاهزة للتسليم (معتمدة بالكامل)</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sReady.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sReady.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sReady.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sReady.net.toLocaleString()}</td>
+              </tr>
+              <tr style="background:#fffbeb;">
+                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#92400e;">3. تصفيات لم تُعتمد بعد (قيد المراجعة / مرجعة)</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sPend.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sPend.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sPend.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sPend.net.toLocaleString()}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr style="background:#e2e8f0;font-weight:900;">
+                <td style="border:1px solid #94a3b8;padding:7px;">الإجمالي الكلي للمهندس خلال الفترة</td>
+                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;">${d.sAll.count}</td>
+                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;">${d.sAll.adv.toLocaleString()}</td>
+                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;color:#0369a1;">${d.sAll.exp.toLocaleString()}</td>
+                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;color:${d.sAll.net >= 0 ? '#047857' : '#be123c'};">${d.sAll.net.toLocaleString()}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          ${buildSectionTable(
+            'ثانياً: تفاصيل التصفيات التي تم تسليمها للحسابات',
+            '#dcfce7', '#16a34a', '#166534',
+            d.delivered,
+            'تاريخ التسليم / الحافظة',
+            (s) => `${s.deliveredToAccountsAt || s.hrConfirmedDate || '-'}${s.handoverBatchCode ? ' (' + s.handoverBatchCode + ')' : ''}`
+          )}
+
+          ${buildSectionTable(
+            'ثالثاً: تفاصيل التصفيات الجاهزة للتسليم (معتمدة بالكامل)',
+            '#e0f2fe', '#0284c7', '#075985',
+            d.ready,
+            'موقف الطباعة والتسليم',
+            (s, stTxt) => stTxt
+          )}
+
+          ${buildSectionTable(
+            'رابعاً: تفاصيل التصفيات التي لم تُعتمد بعد',
+            '#fef3c7', '#d97706', '#92400e',
+            d.pending,
+            'واقف عند / السبب',
+            (s, stTxt) => stTxt
+          )}
+
+          <div style="margin-top:14px;padding-top:6px;border-top:1px dashed #94a3b8;display:flex;justify-content:space-between;font-size:9px;color:#475569;font-weight:700;">
+            <span>SYSCON • منظومة إدارة العمليات والتصفيات المالية - شركة سيستل للاتصالات</span>
+            <span>تقرير مستخرج بواسطة: ${esc(window.currentUser?.name || '-')}</span>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(stage);
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+      await new Promise(r => setTimeout(r, 250));
+
+      const safeEng = eng.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
+      const fileName = `SYSCON_${safeEng}_${ym === 'ALL' ? 'ALL' : ym}.pdf`;
+
+      try {
+        await html2pdf().set({
+          margin: [6, 6, 6, 6],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 1040, windowWidth: 1040, scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(stage).save();
+      } catch (err) {
+        alert('حدث خطأ أثناء إنشاء ملف PDF: ' + (err && err.message ? err.message : err));
+      } finally {
+        stage.remove();
+        if (btn) { btn.disabled = false; btn.innerHTML = prevBtnHtml; }
       }
     };
   })();
