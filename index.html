@@ -11036,10 +11036,16 @@
         `;
       };
 
-      const stage = document.createElement('div');
-      stage.style.cssText = 'position:fixed;top:0;left:0;width:1040px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:14px 18px;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;';
+      const prevScrollX = window.scrollX || window.pageXOffset || 0;
+      const prevScrollY = window.scrollY || window.pageYOffset || 0;
 
-      stage.innerHTML = `
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:absolute;top:0;left:0;width:1040px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:14px 18px;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;';
+
+      const reportInner = document.createElement('div');
+      reportInner.style.cssText = 'width:100%;background:#ffffff;color:#0f172a;direction:rtl;box-sizing:border-box;';
+
+      reportInner.innerHTML = `
         <div style="border:1.5px solid #0f172a;border-radius:10px;padding:14px 16px;background:#ffffff;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0284c7;padding-bottom:10px;margin-bottom:12px;">
             <div>
@@ -11129,9 +11135,11 @@
         </div>
       `;
 
+      stage.appendChild(reportInner);
       document.body.appendChild(stage);
+      window.scrollTo(0, 0);
       if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 300));
 
       const safeEng = eng.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
       const fileName = `SYSCON_${safeEng}_${ym === 'ALL' ? 'ALL' : ym}.pdf`;
@@ -11140,15 +11148,26 @@
         await html2pdf().set({
           margin: [6, 6, 6, 6],
           filename: fileName,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 1040, windowWidth: 1040, scrollX: 0, scrollY: 0 },
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: {
+            scale: 1.5,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            width: 1004,
+            windowWidth: 1040,
+            x: 0,
+            y: 0,
+            scrollX: 0,
+            scrollY: 0
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-          pagebreak: { mode: ['css', 'legacy'] }
-        }).from(stage).save();
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        }).from(reportInner).save();
       } catch (err) {
         alert('حدث خطأ أثناء إنشاء ملف PDF: ' + (err && err.message ? err.message : err));
       } finally {
         stage.remove();
+        window.scrollTo(prevScrollX, prevScrollY);
         if (btn) { btn.disabled = false; btn.innerHTML = prevBtnHtml; }
       }
     };
