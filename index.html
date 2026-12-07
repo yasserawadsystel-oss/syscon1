@@ -10699,6 +10699,21 @@
   (function initSysconEngineerMonthlyPdfModule() {
     "use strict";
 
+    const MONTHS_AR = [
+      { num: '01', name: 'شهر 1 - يناير' },
+      { num: '02', name: 'شهر 2 - فبراير' },
+      { num: '03', name: 'شهر 3 - مارس' },
+      { num: '04', name: 'شهر 4 - أبريل' },
+      { num: '05', name: 'شهر 5 - مايو' },
+      { num: '06', name: 'شهر 6 - يونيو' },
+      { num: '07', name: 'شهر 7 - يوليو' },
+      { num: '08', name: 'شهر 8 - أغسطس' },
+      { num: '09', name: 'شهر 9 - سبتمبر' },
+      { num: '10', name: 'شهر 10 - أكتوبر' },
+      { num: '11', name: 'شهر 11 - نوفمبر' },
+      { num: '12', name: 'شهر 12 - ديسمبر' }
+    ];
+
     function esc(s) {
       if (s === null || s === undefined) return '';
       return String(s)
@@ -10746,20 +10761,18 @@
       if (!ym || ym === 'ALL') return 'جميع الشهور';
       const parts = ym.split('-');
       if (parts.length !== 2) return ym;
-      const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-      const mIdx = parseInt(parts[1], 10) - 1;
-      const mName = monthsAr[mIdx] || parts[1];
-      return `${mName} ${parts[0]} (${ym})`;
+      const found = MONTHS_AR.find(m => m.num === parts[1]);
+      return found ? `${found.name} ${parts[0]}` : ym;
     }
 
     function classifySheetForEngineerReport(s) {
       const st = String(s.status || '').toUpperCase().trim();
       if (st === 'REJECTED' || s.isRejected === true) {
         const reason = s.cancelReason || s.rejectionReason || s.technicalReturnReason || 'مطلوب تعديل البيانات';
-        return { bucket: 'PENDING', statusText: `مرجعة للتعديل (${reason})` };
+        return { bucket: 'PENDING', statusMain: 'مرجعة للتعديل', statusSub: reason };
       }
       if (s.deliveredToAccounts === true || s.hrConfirmed === true) {
-        return { bucket: 'DELIVERED', statusText: 'تم التسليم للحسابات' };
+        return { bucket: 'DELIVERED', statusMain: 'تم التسليم للحسابات', statusSub: '' };
       }
       const cooOk = (s.cooApproved === true || s.isCooApproved === true);
       const ldrOk = st === 'APPROVED' || s.isApproved === true || Boolean(s.signatureData);
@@ -10767,13 +10780,14 @@
       if (cooOk && (isSelfLdr || (ldrOk && s.technicalApproved === true))) {
         return {
           bucket: 'READY',
-          statusText: s.printedReadyForHandover === true ? 'مطبوعة — بسلة التسليم' : 'جاهزة للطباعة والتسليم'
+          statusMain: s.printedReadyForHandover === true ? 'مطبوعة — بسلة التسليم' : 'جاهزة للطباعة والتسليم',
+          statusSub: ''
         };
       }
-      if (isSelfLdr) return { bucket: 'PENDING', statusText: 'بانتظار اعتماد COO (مسار مباشر)' };
-      if (ldrOk && s.technicalApproved === true) return { bucket: 'PENDING', statusText: 'بانتظار اعتماد COO' };
-      if (ldrOk) return { bucket: 'PENDING', statusText: 'بانتظار الإدارة الفنية' };
-      return { bucket: 'PENDING', statusText: `بانتظار التيم ليدر (${s.teamLeader || '-'})` };
+      if (isSelfLdr) return { bucket: 'PENDING', statusMain: 'بانتظار اعتماد COO', statusSub: 'مسار مباشر' };
+      if (ldrOk && s.technicalApproved === true) return { bucket: 'PENDING', statusMain: 'بانتظار اعتماد COO', statusSub: '' };
+      if (ldrOk) return { bucket: 'PENDING', statusMain: 'بانتظار الإدارة الفنية', statusSub: '' };
+      return { bucket: 'PENDING', statusMain: 'بانتظار التيم ليدر', statusSub: s.teamLeader || '-' };
     }
 
     function getAllEngineersList() {
@@ -10799,6 +10813,25 @@
       return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
     }
 
+    function getAvailableYearsList() {
+      const yrs = new Set();
+      const curY = new Date().getFullYear();
+      yrs.add(String(curY));
+      yrs.add(String(curY - 1));
+      (window.cachedClearancesList || []).forEach(s => {
+        const ym = parseSheetYearMonth(s);
+        if (ym && ym.length >= 4) yrs.add(ym.slice(0, 4));
+      });
+      return Array.from(yrs).sort((a, b) => b.localeCompare(a));
+    }
+
+    function getSelectedYearMonth() {
+      const mVal = document.getElementById('empPdfMonthSelect')?.value || 'ALL';
+      const yVal = document.getElementById('empPdfYearSelect')?.value || String(new Date().getFullYear());
+      if (mVal === 'ALL') return 'ALL';
+      return `${yVal}-${mVal}`;
+    }
+
     function getFilteredData(engName, ym) {
       const targetKey = normArLocal(engName);
       const all = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
@@ -10816,7 +10849,7 @@
 
       matched.forEach(s => {
         const cls = classifySheetForEngineerReport(s);
-        const item = { s, statusText: cls.statusText };
+        const item = { s, statusMain: cls.statusMain, statusSub: cls.statusSub };
         if (cls.bucket === 'DELIVERED') delivered.push(item);
         else if (cls.bucket === 'READY') ready.push(item);
         else pending.push(item);
@@ -10844,10 +10877,10 @@
 
     window.updateEngineerMonthlyPdfPreview = function() {
       const eng = document.getElementById('empPdfEngSelect')?.value || '';
-      const allMonthsChk = document.getElementById('empPdfAllMonthsChk')?.checked;
-      const ym = allMonthsChk ? 'ALL' : (document.getElementById('empPdfMonthInput')?.value || '');
-      const monthInp = document.getElementById('empPdfMonthInput');
-      if (monthInp) monthInp.disabled = !!allMonthsChk;
+      const mVal = document.getElementById('empPdfMonthSelect')?.value || 'ALL';
+      const ySel = document.getElementById('empPdfYearSelect');
+      if (ySel) ySel.disabled = (mVal === 'ALL');
+      const ym = getSelectedYearMonth();
 
       const box = document.getElementById('empPdfLivePreviewBox');
       if (!box) return;
@@ -10858,6 +10891,9 @@
 
       const d = getFilteredData(eng, ym);
       box.innerHTML = `
+        <div class="text-center text-[11px] font-black text-sky-300 mb-2.5">
+          الموقف المحدد: ${esc(eng)} — <span class="text-amber-300">${esc(formatArabicMonthLabel(ym))}</span>
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs">
           <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
             <span class="text-[10px] text-slate-400 font-bold block">إجمالي التصفيات</span>
@@ -10896,8 +10932,10 @@
     window.openEngineerMonthlyPdfModal = function() {
       document.getElementById('engineerMonthlyPdfModal')?.remove();
       const engineers = getAllEngineersList();
+      const years = getAvailableYearsList();
       const now = new Date();
-      const defMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const curMonth = String(now.getMonth() + 1).padStart(2, '0');
+      const curYear = String(now.getFullYear());
 
       const modal = document.createElement('div');
       modal.id = 'engineerMonthlyPdfModal';
@@ -10919,20 +10957,25 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+            <div class="sm:col-span-5">
               <label class="block font-bold text-slate-300 mb-1.5">اختر المهندس / الفني *</label>
               <select id="empPdfEngSelect" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2.5 font-bold text-sky-300">
                 ${engineers.length === 0 ? '<option value="">لا يوجد مهندسون</option>' : engineers.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
               </select>
             </div>
-            <div>
-              <label class="block font-bold text-slate-300 mb-1.5">اختر الشهر والسنة *</label>
-              <input type="month" id="empPdfMonthInput" value="${defMonth}" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2 font-mono font-bold">
-              <label class="inline-flex items-center gap-1.5 mt-2 text-[11px] text-slate-400 cursor-pointer">
-                <input type="checkbox" id="empPdfAllMonthsChk" onchange="window.updateEngineerMonthlyPdfPreview()" class="accent-rose-500 w-3.5 h-3.5">
-                <span>سحب جميع الشهور بدون تحديد شهر</span>
-              </label>
+            <div class="sm:col-span-4">
+              <label class="block font-bold text-amber-300 mb-1.5">فلتر الشهر المطلوب *</label>
+              <select id="empPdfMonthSelect" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2.5 font-bold text-amber-300 border-amber-500/40">
+                <option value="ALL">جميع الشهور</option>
+                ${MONTHS_AR.map(m => `<option value="${m.num}" ${m.num === curMonth ? 'selected' : ''}>${m.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-300 mb-1.5">السنة</label>
+              <select id="empPdfYearSelect" onchange="window.updateEngineerMonthlyPdfPreview()" class="sys-input w-full px-3 py-2.5 font-mono font-bold text-white">
+                ${years.map(y => `<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
             </div>
           </div>
 
@@ -10954,10 +10997,8 @@
     window.downloadEngineerMonthlyPdfReport = async function() {
       if (typeof html2pdf === 'undefined') return alert('مكتبة تحميل PDF غير متاحة حالياً.');
       const eng = document.getElementById('empPdfEngSelect')?.value || '';
-      const allMonthsChk = document.getElementById('empPdfAllMonthsChk')?.checked;
-      const ym = allMonthsChk ? 'ALL' : (document.getElementById('empPdfMonthInput')?.value || '');
+      const ym = getSelectedYearMonth();
       if (!eng) return alert('يرجى اختيار المهندس أولاً.');
-      if (!allMonthsChk && !ym) return alert('يرجى اختيار الشهر أولاً.');
 
       const d = getFilteredData(eng, ym);
       if (d.sAll.count === 0) {
@@ -10972,25 +11013,32 @@
       const genDateStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
       const periodText = formatArabicMonthLabel(ym);
 
-      const buildSectionTable = (title, accentBg, accentBorder, accentText, arr, extraHeader, extraMapper) => {
+      const buildSectionTable = (title, accentBg, accentBorder, accentText, arr, extraHeader, extraHtmlMapper) => {
         const rowsHtml = arr.length === 0
-          ? `<tr><td colspan="9" style="padding:10px;text-align:center;color:#64748b;font-weight:700;">لا توجد تصفيات في هذا القسم خلال الفترة المحددة</td></tr>`
-          : arr.map(({ s, statusText }, i) => {
+          ? `<tr><td colspan="9" style="padding:8px;text-align:center;color:#64748b;font-weight:700;">لا توجد تصفيات في هذا القسم خلال الفترة المحددة</td></tr>`
+          : arr.map((item, i) => {
+              const s = item.s;
               const adv = parseFloat(s.advanceAmount) || 0;
               const exp = calcSheetExp(s);
               const net = adv - exp;
               const bg = i % 2 === 1 ? '#f8fafc' : '#ffffff';
               return `
                 <tr style="background:${bg};page-break-inside:avoid;">
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-weight:700;">${i + 1}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:#0369a1;">${esc(fmtCode(s))}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:800;">${esc(s.siteName || '-')}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;">${esc(s.department || '-')} <div style="font-size:9px;color:#475569;">${esc(s.activityType || '')}</div></td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-size:9.5px;">${esc(s.startDate || '-')} ← ${esc(s.endDate || '-')}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:700;">${adv.toLocaleString()}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:#0284c7;">${exp.toLocaleString()}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;font-family:monospace;font-weight:800;color:${net >= 0 ? '#047857' : '#be123c'};">${net.toLocaleString()}</td>
-                  <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:700;font-size:9.5px;">${esc(extraMapper(s, statusText))}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 2px;text-align:center;font-weight:700;">${i + 1}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;font-family:monospace;font-weight:800;color:#0369a1;direction:ltr;unicode-bidi:isolate;">${esc(fmtCode(s))}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 4px;text-align:center;font-weight:800;word-break:break-word;">${esc(s.siteName || '-')}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;word-break:break-word;">
+                    <div style="font-weight:700;">${esc(s.department || '-')}</div>
+                    <div style="font-size:8.5px;color:#475569;">${esc(s.activityType || '')}</div>
+                  </td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;font-family:monospace;font-size:8.5px;direction:ltr;unicode-bidi:isolate;">
+                    <div>${esc(s.startDate || '-')}</div>
+                    <div style="color:#475569;">${esc(s.endDate || '-')}</div>
+                  </td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;font-family:monospace;font-weight:700;direction:ltr;unicode-bidi:isolate;">${adv.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;font-family:monospace;font-weight:800;color:#0284c7;direction:ltr;unicode-bidi:isolate;">${exp.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 3px;text-align:center;font-family:monospace;font-weight:800;direction:ltr;unicode-bidi:isolate;color:${net >= 0 ? '#047857' : '#be123c'};">${net.toLocaleString()}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px 4px;text-align:center;font-weight:700;font-size:9px;word-break:break-word;">${extraHtmlMapper(item)}</td>
                 </tr>
               `;
             }).join('');
@@ -11000,34 +11048,34 @@
         const totNet = totAdv - totExp;
 
         return `
-          <div style="margin-top:14px;">
-            <div style="background:${accentBg};border-right:4px solid ${accentBorder};color:${accentText};padding:6px 12px;font-weight:900;font-size:12px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;align-items:center;">
+          <div style="margin-top:12px;">
+            <div style="background:${accentBg};border-right:4px solid ${accentBorder};color:${accentText};padding:5px 10px;font-weight:900;font-size:11px;border-radius:5px 5px 0 0;display:flex;justify-content:space-between;align-items:center;">
               <span>${title}</span>
-              <span style="font-size:11px;">العدد: ${arr.length} تصفية</span>
+              <span style="font-size:10px;">العدد: ${arr.length} تصفية</span>
             </div>
-            <table style="width:100%;border-collapse:collapse;font-size:10px;background:#ffffff;">
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.2px;background:#ffffff;">
               <thead>
                 <tr style="background:#0f172a;color:#ffffff;">
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:30px;">#</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:85px;">الكود</th>
-                  <th style="border:1px solid #1e293b;padding:6px 6px;">الموقع</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:110px;">القسم / النشاط</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:125px;">فترة العمل</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">العهدة</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">المنصرف</th>
-                  <th style="border:1px solid #1e293b;padding:6px 4px;width:75px;">الصافي</th>
-                  <th style="border:1px solid #1e293b;padding:6px 6px;width:170px;">${extraHeader}</th>
+                  <th style="border:1px solid #1e293b;padding:5px 2px;width:4%;">#</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:10%;">الكود</th>
+                  <th style="border:1px solid #1e293b;padding:5px 4px;width:14%;">الموقع</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:13%;">القسم / النشاط</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:12%;">فترة العمل</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:9%;">العهدة</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:9%;">المنصرف</th>
+                  <th style="border:1px solid #1e293b;padding:5px 3px;width:9%;">الصافي</th>
+                  <th style="border:1px solid #1e293b;padding:5px 4px;width:20%;">${extraHeader}</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
               ${arr.length > 0 ? `
                 <tfoot>
-                  <tr style="background:#e2e8f0;font-weight:900;font-size:10.5px;">
-                    <td colspan="5" style="border:1px solid #94a3b8;padding:6px;text-align:center;">إجمالي القسم (${arr.length} تصفية)</td>
-                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;">${totAdv.toLocaleString()}</td>
-                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;color:#0369a1;">${totExp.toLocaleString()}</td>
-                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;color:${totNet >= 0 ? '#047857' : '#be123c'};">${totNet.toLocaleString()}</td>
-                    <td style="border:1px solid #94a3b8;padding:6px;text-align:center;">ج.م</td>
+                  <tr style="background:#e2e8f0;font-weight:900;font-size:9.5px;">
+                    <td colspan="5" style="border:1px solid #94a3b8;padding:5px;text-align:center;">إجمالي القسم (${arr.length} تصفية)</td>
+                    <td style="border:1px solid #94a3b8;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${totAdv.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:5px;text-align:center;font-family:monospace;color:#0369a1;direction:ltr;unicode-bidi:isolate;">${totExp.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;color:${totNet >= 0 ? '#047857' : '#be123c'};">${totNet.toLocaleString()}</td>
+                    <td style="border:1px solid #94a3b8;padding:5px;text-align:center;">ج.م</td>
                   </tr>
                 </tfoot>
               ` : ''}
@@ -11040,66 +11088,66 @@
       const prevScrollY = window.scrollY || window.pageYOffset || 0;
 
       const stage = document.createElement('div');
-      stage.style.cssText = 'position:absolute;top:0;left:0;width:1040px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:14px 18px;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;';
+      stage.style.cssText = 'position:absolute;top:0;left:0;width:900px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:0;margin:0;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;';
 
       const reportInner = document.createElement('div');
-      reportInner.style.cssText = 'width:100%;background:#ffffff;color:#0f172a;direction:rtl;box-sizing:border-box;';
+      reportInner.style.cssText = 'width:900px;background:#ffffff;color:#0f172a;padding:12px 16px;direction:rtl;box-sizing:border-box;';
 
       reportInner.innerHTML = `
-        <div style="border:1.5px solid #0f172a;border-radius:10px;padding:14px 16px;background:#ffffff;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0284c7;padding-bottom:10px;margin-bottom:12px;">
+        <div style="border:1.5px solid #0f172a;border-radius:8px;padding:12px 14px;background:#ffffff;box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0284c7;padding-bottom:8px;margin-bottom:10px;">
             <div>
-              <div style="font-size:16px;font-weight:900;color:#0f172a;">شركة سيستل للاتصالات (SYSCON)</div>
-              <div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:2px;">كشف وتقرير موقف التصفيات الشهري للمهندس</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;">شركة سيستل للاتصالات (SYSCON)</div>
+              <div style="font-size:11.5px;font-weight:800;color:#0284c7;margin-top:2px;">كشف وتقرير موقف التصفيات الشهري للمهندس</div>
             </div>
-            <div style="text-align:left;font-size:11px;line-height:1.7;">
+            <div style="text-align:left;font-size:10.5px;line-height:1.65;">
               <div><strong>المهندس:</strong> <span style="color:#0f172a;font-weight:900;">${esc(eng)}</span></div>
               <div><strong>الفترة:</strong> <span style="color:#0369a1;font-weight:900;">${esc(periodText)}</span></div>
-              <div style="color:#64748b;font-size:9.5px;">تاريخ الاستخراج: ${esc(genDateStr)}</div>
+              <div style="color:#64748b;font-size:9px;direction:ltr;unicode-bidi:isolate;">${esc(genDateStr)}</div>
             </div>
           </div>
 
-          <div style="font-weight:900;font-size:12px;color:#0f172a;margin-bottom:6px;">أولاً: ملخص الموقف العام</div>
-          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:12px;">
+          <div style="font-weight:900;font-size:11.5px;color:#0f172a;margin-bottom:5px;">أولاً: ملخص الموقف العام</div>
+          <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin-bottom:10px;">
             <thead>
               <tr style="background:#1e3a8a;color:#ffffff;">
-                <th style="border:1px solid #1e293b;padding:6px;">الحالة / التصنيف</th>
-                <th style="border:1px solid #1e293b;padding:6px;width:95px;">عدد التصفيات</th>
-                <th style="border:1px solid #1e293b;padding:6px;width:130px;">إجمالي العهد (ج.م)</th>
-                <th style="border:1px solid #1e293b;padding:6px;width:130px;">إجمالي المنصرف (ج.م)</th>
-                <th style="border:1px solid #1e293b;padding:6px;width:130px;">صافي التصفية (ج.م)</th>
+                <th style="border:1px solid #1e293b;padding:5px 6px;width:44%;">الحالة / التصنيف</th>
+                <th style="border:1px solid #1e293b;padding:5px 4px;width:11%;">عدد التصفيات</th>
+                <th style="border:1px solid #1e293b;padding:5px 4px;width:15%;">إجمالي العهد (ج.م)</th>
+                <th style="border:1px solid #1e293b;padding:5px 4px;width:15%;">إجمالي المنصرف (ج.م)</th>
+                <th style="border:1px solid #1e293b;padding:5px 4px;width:15%;">صافي التصفية (ج.م)</th>
               </tr>
             </thead>
             <tbody>
               <tr style="background:#f0fdf4;">
-                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#166534;">1. تصفيات تم تسليمها للحسابات</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sDel.count}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sDel.adv.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sDel.exp.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sDel.net.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;font-weight:800;color:#166534;">1. تصفيات تم تسليمها للحسابات</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:900;">${d.sDel.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sDel.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sDel.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;font-weight:800;direction:ltr;unicode-bidi:isolate;">${d.sDel.net.toLocaleString()}</td>
               </tr>
               <tr style="background:#f0f9ff;">
-                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#075985;">2. تصفيات جاهزة للتسليم (معتمدة بالكامل)</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sReady.count}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sReady.adv.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sReady.exp.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sReady.net.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;font-weight:800;color:#075985;">2. تصفيات جاهزة للتسليم (معتمدة بالكامل)</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:900;">${d.sReady.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sReady.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sReady.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;font-weight:800;direction:ltr;unicode-bidi:isolate;">${d.sReady.net.toLocaleString()}</td>
               </tr>
               <tr style="background:#fffbeb;">
-                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#92400e;">3. تصفيات لم تُعتمد بعد (قيد المراجعة / مرجعة)</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:900;">${d.sPend.count}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sPend.adv.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">${d.sPend.exp.toLocaleString()}</td>
-                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;font-weight:800;">${d.sPend.net.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;font-weight:800;color:#92400e;">3. تصفيات لم تُعتمد بعد (قيد المراجعة / مرجعة)</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:900;">${d.sPend.count}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sPend.adv.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sPend.exp.toLocaleString()}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-family:monospace;font-weight:800;direction:ltr;unicode-bidi:isolate;">${d.sPend.net.toLocaleString()}</td>
               </tr>
             </tbody>
             <tfoot>
               <tr style="background:#e2e8f0;font-weight:900;">
-                <td style="border:1px solid #94a3b8;padding:7px;">الإجمالي الكلي للمهندس خلال الفترة</td>
-                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;">${d.sAll.count}</td>
-                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;">${d.sAll.adv.toLocaleString()}</td>
-                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;color:#0369a1;">${d.sAll.exp.toLocaleString()}</td>
-                <td style="border:1px solid #94a3b8;padding:7px;text-align:center;font-family:monospace;color:${d.sAll.net >= 0 ? '#047857' : '#be123c'};">${d.sAll.net.toLocaleString()}</td>
+                <td style="border:1px solid #94a3b8;padding:6px;">الإجمالي الكلي للمهندس خلال الفترة</td>
+                <td style="border:1px solid #94a3b8;padding:6px;text-align:center;">${d.sAll.count}</td>
+                <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;">${d.sAll.adv.toLocaleString()}</td>
+                <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;color:#0369a1;direction:ltr;unicode-bidi:isolate;">${d.sAll.exp.toLocaleString()}</td>
+                <td style="border:1px solid #94a3b8;padding:6px;text-align:center;font-family:monospace;direction:ltr;unicode-bidi:isolate;color:${d.sAll.net >= 0 ? '#047857' : '#be123c'};">${d.sAll.net.toLocaleString()}</td>
               </tr>
             </tfoot>
           </table>
@@ -11109,7 +11157,7 @@
             '#dcfce7', '#16a34a', '#166534',
             d.delivered,
             'تاريخ التسليم / الحافظة',
-            (s) => `${s.deliveredToAccountsAt || s.hrConfirmedDate || '-'}${s.handoverBatchCode ? ' (' + s.handoverBatchCode + ')' : ''}`
+            ({ s }) => `<div style="direction:ltr;unicode-bidi:isolate;">${esc(s.deliveredToAccountsAt || s.hrConfirmedDate || '-')}</div>${s.handoverBatchCode ? `<div style="font-family:monospace;font-size:8.5px;color:#0369a1;direction:ltr;unicode-bidi:isolate;">${esc(s.handoverBatchCode)}</div>` : ''}`
           )}
 
           ${buildSectionTable(
@@ -11117,7 +11165,7 @@
             '#e0f2fe', '#0284c7', '#075985',
             d.ready,
             'موقف الطباعة والتسليم',
-            (s, stTxt) => stTxt
+            ({ statusMain }) => `<div>${esc(statusMain)}</div>`
           )}
 
           ${buildSectionTable(
@@ -11125,10 +11173,10 @@
             '#fef3c7', '#d97706', '#92400e',
             d.pending,
             'واقف عند / السبب',
-            (s, stTxt) => stTxt
+            ({ statusMain, statusSub }) => `<div>${esc(statusMain)}</div>${statusSub ? `<div style="font-size:8.5px;color:#475569;direction:ltr;unicode-bidi:isolate;">${esc(statusSub)}</div>` : ''}`
           )}
 
-          <div style="margin-top:14px;padding-top:6px;border-top:1px dashed #94a3b8;display:flex;justify-content:space-between;font-size:9px;color:#475569;font-weight:700;">
+          <div style="margin-top:12px;padding-top:6px;border-top:1px dashed #94a3b8;display:flex;justify-content:space-between;font-size:8.5px;color:#475569;font-weight:700;">
             <span>SYSCON • منظومة إدارة العمليات والتصفيات المالية - شركة سيستل للاتصالات</span>
             <span>تقرير مستخرج بواسطة: ${esc(window.currentUser?.name || '-')}</span>
           </div>
@@ -11146,17 +11194,15 @@
 
       try {
         await html2pdf().set({
-          margin: [6, 6, 6, 6],
+          margin: [8, 8, 8, 8],
           filename: fileName,
           image: { type: 'jpeg', quality: 0.96 },
           html2canvas: {
             scale: 1.5,
             useCORS: true,
             backgroundColor: '#ffffff',
-            width: 1004,
-            windowWidth: 1040,
-            x: 0,
-            y: 0,
+            width: 900,
+            windowWidth: 900,
             scrollX: 0,
             scrollY: 0
           },
