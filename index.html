@@ -11084,16 +11084,7 @@
         `;
       };
 
-      const prevScrollX = window.scrollX || window.pageXOffset || 0;
-      const prevScrollY = window.scrollY || window.pageYOffset || 0;
-
-      const stage = document.createElement('div');
-      stage.style.cssText = 'position:absolute;top:0;left:0;width:900px;background:#ffffff;color:#0f172a;z-index:2147483647;padding:0;margin:0;font-family:"Cairo",Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;';
-
-      const reportInner = document.createElement('div');
-      reportInner.style.cssText = 'width:900px;background:#ffffff;color:#0f172a;padding:12px 16px;direction:rtl;box-sizing:border-box;';
-
-      reportInner.innerHTML = `
+      const htmlString = `<div style="width:100%;background:#ffffff;color:#0f172a;padding:4px 6px;font-family:'Cairo',Tahoma,Arial,sans-serif;direction:rtl;box-sizing:border-box;">
         <div style="border:1.5px solid #0f172a;border-radius:8px;padding:12px 14px;background:#ffffff;box-sizing:border-box;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0284c7;padding-bottom:8px;margin-bottom:10px;">
             <div>
@@ -11181,39 +11172,31 @@
             <span>تقرير مستخرج بواسطة: ${esc(window.currentUser?.name || '-')}</span>
           </div>
         </div>
-      `;
+      </div>`;
 
-      stage.appendChild(reportInner);
-      document.body.appendChild(stage);
-      window.scrollTo(0, 0);
       if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
-      await new Promise(r => setTimeout(r, 300));
 
       const safeEng = eng.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
       const fileName = `SYSCON_${safeEng}_${ym === 'ALL' ? 'ALL' : ym}.pdf`;
 
       try {
         await html2pdf().set({
-          margin: [8, 8, 8, 8],
+          margin: [6, 6, 6, 6],
           filename: fileName,
           image: { type: 'jpeg', quality: 0.96 },
           html2canvas: {
-            scale: 1.5,
+            scale: 1.8,
             useCORS: true,
             backgroundColor: '#ffffff',
-            width: 900,
-            windowWidth: 900,
             scrollX: 0,
             scrollY: 0
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
           pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-        }).from(reportInner).save();
+        }).from(htmlString, 'string').save();
       } catch (err) {
         alert('حدث خطأ أثناء إنشاء ملف PDF: ' + (err && err.message ? err.message : err));
       } finally {
-        stage.remove();
-        window.scrollTo(prevScrollX, prevScrollY);
         if (btn) { btn.disabled = false; btn.innerHTML = prevBtnHtml; }
       }
     };
