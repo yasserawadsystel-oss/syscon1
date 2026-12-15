@@ -18,12 +18,44 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script>
+    (function(){
+      const LIB_URLS = {
+        html2pdf: "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
+        exceljs: "https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js",
+        xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+        filesaver: "https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"
+      };
+      const loaded = {};
+      window.sysconLoadLib = function(key) {
+        if (key === 'html2pdf' && typeof window.html2pdf !== 'undefined') return Promise.resolve();
+        if (key === 'exceljs' && typeof window.ExcelJS !== 'undefined') return Promise.resolve();
+        if (key === 'xlsx' && typeof window.XLSX !== 'undefined') return Promise.resolve();
+        if (key === 'filesaver' && typeof window.saveAs !== 'undefined') return Promise.resolve();
+        if (loaded[key]) return loaded[key];
+        const url = LIB_URLS[key];
+        if (!url) return Promise.resolve();
+        loaded[key] = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => { delete loaded[key]; reject(new Error('Failed to load ' + key)); };
+          document.head.appendChild(s);
+        });
+        return loaded[key];
+      };
+      const timers = {};
+      window.sysconDebounce = function(key, fn, delay) {
+        clearTimeout(timers[key]);
+        timers[key] = setTimeout(fn, delay || 180);
+      };
+      window._sysconClearancesVersion = 0;
+      window._sysconMpVersion = 0;
+    })();
+  </script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
@@ -1005,7 +1037,7 @@
       <div class="sys-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div id="leaderFiltersRow" class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
           <div class="relative flex-1 min-w-[180px]">
-            <input type="text" id="filterSearch" oninput="renderLeaderDashboard()" placeholder="بحث بالموقع أو كود SYS-..." class="sys-input w-full px-3.5 py-2">
+            <input type="text" id="filterSearch" oninput="sysconDebounce('leaderSearch', () => { window._leaderPageLimit = 50; renderLeaderDashboard(); }, 180)" placeholder="بحث بالموقع أو كود SYS-..." class="sys-input w-full px-3.5 py-2">
           </div>
 
           <select id="filterEngineer" onchange="renderLeaderDashboard()" class="sys-input px-3 py-2 font-bold text-sky-300">
@@ -1175,7 +1207,7 @@
       <div class="sys-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
           <div class="relative flex-1 min-w-[180px]">
-            <input type="text" id="techStaffFilterSearch" oninput="renderTechniciansSectionDashboard()" placeholder="بحث بالموقع أو كود SYS- أو اسم الفني..." class="sys-input w-full px-3.5 py-2">
+            <input type="text" id="techStaffFilterSearch" oninput="sysconDebounce('techStaffSearch', () => { window._techStaffPageLimit = 50; renderTechniciansSectionDashboard(); }, 180)" placeholder="بحث بالموقع أو كود SYS- أو اسم الفني..." class="sys-input w-full px-3.5 py-2">
           </div>
 
           <select id="techStaffFilterUser" onchange="renderTechniciansSectionDashboard()" class="sys-input px-3 py-2 font-bold text-teal-300">
@@ -1734,7 +1766,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 flex-1 justify-end">
-          <input type="text" id="techFilterSearch" oninput="renderTechnicalDashboard()" placeholder="بحث بالموقع، الكود، الليدر، أو الفنيين..." class="sys-input px-3 py-1.5 w-60">
+          <input type="text" id="techFilterSearch" oninput="sysconDebounce('techSearch', () => { window._techPageLimit = 50; renderTechnicalDashboard(); }, 180)" placeholder="بحث بالموقع، الكود، الليدر، أو الفنيين..." class="sys-input px-3 py-1.5 w-60">
           <select id="techFilterDept" onchange="renderTechnicalDashboard()" class="sys-input px-3 py-1.5">
             <option value="ALL">جميع الأقسام</option>
             <option value="Nokia WE">Nokia WE</option>
@@ -1835,7 +1867,7 @@
           <button type="button" onclick="bulkConfirmAllHrInbox()" class="sys-btn-sm bg-sky-600 hover:bg-sky-500 text-slate-950">
             <i data-lucide="check-check" class="lucide-inline"></i><span>تأكيد الكل</span>
           </button>
-          <input type="text" id="hrFilterSearch" oninput="renderHrDashboard()" placeholder="بحث بالموقع، الكود، المهندس..." class="sys-input px-3 py-1.5 w-52">
+          <input type="text" id="hrFilterSearch" oninput="sysconDebounce('hrSearch', () => { window._hrPageLimit = 50; renderHrDashboard(); }, 180)" placeholder="بحث بالموقع، الكود، المهندس..." class="sys-input px-3 py-1.5 w-52">
           <select id="hrFilterDept" onchange="renderHrDashboard()" class="sys-input px-3 py-1.5">
             <option value="ALL">جميع الأقسام</option>
             <option value="Nokia WE">Nokia WE</option>
@@ -1966,7 +1998,7 @@
           <select id="mpFilterStream" onchange="applyManpowerFilters()" class="sys-input px-3 py-2 font-bold">
             <option value="ALL">جميع أنواع الـ Stream</option>
           </select>
-          <input type="text" id="mpFilterSearch" oninput="applyManpowerFilters()" placeholder="بحث بالمهندس أو كود الموقع..." class="sys-input px-3 py-2 flex-1 min-w-[160px]">
+          <input type="text" id="mpFilterSearch" oninput="sysconDebounce('mpSearch', applyManpowerFilters, 220)" placeholder="بحث بالمهندس أو كود الموقع..." class="sys-input px-3 py-2 flex-1 min-w-[160px]">
         </div>
 
         <button type="button" onclick="toggleMpSortOrder()" id="mpBtnSortOrder" class="sys-btn bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">
@@ -2086,7 +2118,7 @@
           <button type="button" onclick="setDirectoryFilterMode('TECHNICIAN')" id="dirFilterBtn_TECHNICIAN" class="sys-btn-sm bg-slate-800 text-teal-300 hover:bg-slate-700">الفنيين</button>
         </div>
         <div class="relative flex-1 min-w-[200px] max-w-xs">
-          <input type="text" id="dirSearchInputBox" oninput="setDirSearchQuery(this.value)" placeholder="بحث بالاسم، الموبايل، أو الإيميل..." class="sys-input w-full px-3 py-1.5">
+          <input type="text" id="dirSearchInputBox" oninput="sysconDebounce('dirSearch', () => setDirSearchQuery(this.value), 180)" placeholder="بحث بالاسم، الموبايل، أو الإيميل..." class="sys-input w-full px-3 py-1.5">
         </div>
       </div>
 
@@ -2572,10 +2604,15 @@
 
     const catKeys = ['تأجير سيارة', 'إعاشة', 'انتقالات', 'بنزين', 'نثريات', 'خامات', 'عمالة', 'إقامة', 'نقل', 'أوراق سفر'];
 
+    let _lucideRaf = null;
     function refreshIcons() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-      }
+      if (_lucideRaf) return;
+      _lucideRaf = requestAnimationFrame(() => {
+        _lucideRaf = null;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      });
     }
 
     function escapeHtml(str) {
@@ -3790,6 +3827,7 @@
     };
 
     // 5. لوحة الإدارة والتيم ليدر والرسم البياني
+    let _lastWeeklyChartSig = '';
     function renderWeeklyChart(sheets) {
       const canvas = document.getElementById('leaderWeeklyExpenseCanvas');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -3801,7 +3839,14 @@
         const idx = (new Date(ms).getDay() + 1) % 7;
         sums[idx] += exp;
       });
-      if (weeklyChartInstance) weeklyChartInstance.destroy();
+      const sig = sums.join('|');
+      if (weeklyChartInstance && sig === _lastWeeklyChartSig) return;
+      _lastWeeklyChartSig = sig;
+      if (weeklyChartInstance) {
+        weeklyChartInstance.data.datasets[0].data = sums;
+        weeklyChartInstance.update('none');
+        return;
+      }
       weeklyChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: {
@@ -4221,28 +4266,37 @@
       }
     }
 
+    let _saveDraftTimer = null;
     function saveDraft() {
       if (editingRejectedSheetId) return;
-      try {
-        localStorage.setItem("systel_eng_draft_v4", JSON.stringify({
-          siteName: document.getElementById('engSiteName')?.value || '',
-          region: document.getElementById('engRegion')?.value || '',
-          sectorZone: document.getElementById('engSectorZone')?.value || 'DE',
-          department: document.getElementById('engDepartment')?.value || 'Nokia WE',
-          activityType: document.getElementById('engActivityType')?.value || 'Installation',
-          teamCode: document.getElementById('engTeamCode')?.value || '',
-          teamName: document.getElementById('engTeamName')?.value || '',
-          teamMembers: document.getElementById('engTeamMembers')?.value || '',
-          startDate: document.getElementById('engStartDate')?.value || '',
-          endDate: document.getElementById('engEndDate')?.value || '',
-          advanceAmount: document.getElementById('engAdvanceAmount')?.value || 5500,
-          returnedMaterials: document.getElementById('engReturnedMaterialsInput')?.value || '',
-          repeatVisitReasonCategory: document.getElementById('engRepeatVisitCategory')?.value || '',
-          repeatVisitReasonNote: document.getElementById('engRepeatVisitNote')?.value || '',
-          items: engineerCurrentItems,
-          materials: engineerCurrentMaterials
-        }));
-      } catch (e) {}
+      clearTimeout(_saveDraftTimer);
+      _saveDraftTimer = setTimeout(() => {
+        try {
+          const lightItems = engineerCurrentItems.map(it => ({
+            id: it.id, category: it.category, amount: it.amount,
+            description: it.description, invoiceNumber: it.invoiceNumber,
+            createdAt: it.createdAt, date: it.date
+          }));
+          localStorage.setItem("systel_eng_draft_v4", JSON.stringify({
+            siteName: document.getElementById('engSiteName')?.value || '',
+            region: document.getElementById('engRegion')?.value || '',
+            sectorZone: document.getElementById('engSectorZone')?.value || 'DE',
+            department: document.getElementById('engDepartment')?.value || 'Nokia WE',
+            activityType: document.getElementById('engActivityType')?.value || 'Installation',
+            teamCode: document.getElementById('engTeamCode')?.value || '',
+            teamName: document.getElementById('engTeamName')?.value || '',
+            teamMembers: document.getElementById('engTeamMembers')?.value || '',
+            startDate: document.getElementById('engStartDate')?.value || '',
+            endDate: document.getElementById('engEndDate')?.value || '',
+            advanceAmount: document.getElementById('engAdvanceAmount')?.value || 5500,
+            returnedMaterials: document.getElementById('engReturnedMaterialsInput')?.value || '',
+            repeatVisitReasonCategory: document.getElementById('engRepeatVisitCategory')?.value || '',
+            repeatVisitReasonNote: document.getElementById('engRepeatVisitNote')?.value || '',
+            items: lightItems,
+            materials: engineerCurrentMaterials
+          }));
+        } catch (e) {}
+      }, 750);
     }
 
     function restoreDraft() {
@@ -5190,9 +5244,32 @@
       currentReviewItem = null;
     };
 
+    function recalcReviewTotalsFast() {
+      const totals = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      const rows = document.querySelectorAll('#m_expenses_rows > tr');
+      reviewSheetItems.forEach((item, rIdx) => {
+        let rowSum = 0;
+        const cIdx = item.category ? catKeys.indexOf(item.category.trim()) : -1;
+        const amt = parseFloat(item.amount) || 0;
+        if (cIdx >= 0 && amt > 0) {
+          totals[cIdx] += amt;
+          rowSum = amt;
+        }
+        const sumCell = rows[rIdx]?.querySelector('.review-row-sum');
+        if (sumCell) sumCell.innerText = rowSum > 0 ? rowSum.toLocaleString() : '-';
+      });
+      ['car', 'food', 'trans', 'fuel', 'misc', 'materials', 'labor', 'hotel', 'shipping', 'papers'].forEach((k, i) => {
+        const el = document.getElementById('tot_' + k);
+        if (el) el.innerText = totals[i] ? totals[i].toLocaleString() : '-';
+      });
+      const gEl = document.getElementById('tot_grand');
+      if (gEl) gEl.innerText = totals.reduce((a, b) => a + b, 0).toLocaleString();
+    }
+
     function renderReviewExpenses(isReadOnly) {
       const body = document.getElementById('m_expenses_rows');
       body.innerHTML = '';
+      const frag = document.createDocumentFragment();
       const totals = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
       reviewSheetItems.forEach((item, rIdx) => {
@@ -5209,7 +5286,7 @@
             td.innerText = val ? parseFloat(val).toLocaleString() : '';
             td.style.fontWeight = 'bold';
           } else {
-            td.innerHTML = `<input type="number" value="${val}" placeholder="-" class="table-cell-input" onchange="onReviewAmtChange(${rIdx}, '${catName}', this.value)" />`;
+            td.innerHTML = `<input type="number" data-cat="${catName}" value="${val}" placeholder="-" class="table-cell-input review-amt-input" oninput="onReviewAmtChange(${rIdx}, '${catName}', this.value, this)" />`;
           }
           tr.appendChild(td);
 
@@ -5220,7 +5297,7 @@
               tdDet.innerText = cleanDesc || '-';
               tdDet.style.fontWeight = 'bold'; tdDet.style.fontSize = '10px';
             } else {
-              tdDet.innerHTML = `<input type="text" value="${escapeHtml(cleanDesc)}" placeholder="تفاصيل..." class="table-cell-input" style="font-size:10px;" onchange="onReviewDescChange(${rIdx}, this.value)" />`;
+              tdDet.innerHTML = `<input type="text" value="${escapeHtml(cleanDesc)}" placeholder="تفاصيل..." class="table-cell-input" style="font-size:10px;" oninput="onReviewDescChange(${rIdx}, this.value)" />`;
             }
             if (item.receiptImage) {
               const btn = document.createElement('button');
@@ -5235,6 +5312,7 @@
         });
 
         const tdSum = document.createElement('td');
+        tdSum.className = 'review-row-sum';
         tdSum.style.fontWeight = 'bold';
         tdSum.innerText = rowSum > 0 ? rowSum.toLocaleString() : '-';
         tr.appendChild(tdSum);
@@ -5245,9 +5323,10 @@
           tdDel.innerHTML = `<button type="button" onclick="delReviewRow(${rIdx})" class="text-rose-600 font-black cursor-pointer">✕</button>`;
           tr.appendChild(tdDel);
         }
-        body.appendChild(tr);
+        frag.appendChild(tr);
       });
 
+      body.appendChild(frag);
       ['car', 'food', 'trans', 'fuel', 'misc', 'materials', 'labor', 'hotel', 'shipping', 'papers'].forEach((k, i) => {
         const el = document.getElementById('tot_' + k);
         if (el) el.innerText = totals[i] ? totals[i].toLocaleString() : '-';
@@ -5255,11 +5334,22 @@
       document.getElementById('tot_grand').innerText = totals.reduce((a, b) => a + b, 0).toLocaleString();
     }
 
-    window.onReviewAmtChange = function(rIdx, cat, val) {
+    window.onReviewAmtChange = function(rIdx, cat, val, inputEl) {
+      if (!reviewSheetItems[rIdx]) return;
       const num = parseFloat(val) || 0;
-      if (num > 0) { reviewSheetItems[rIdx].category = cat; reviewSheetItems[rIdx].amount = num; }
-      else if (reviewSheetItems[rIdx].category === cat) reviewSheetItems[rIdx].amount = 0;
-      renderReviewExpenses(false);
+      if (num > 0) {
+        reviewSheetItems[rIdx].category = cat;
+        reviewSheetItems[rIdx].amount = num;
+        const tr = inputEl?.closest('tr');
+        if (tr) {
+          tr.querySelectorAll('input.review-amt-input').forEach(inp => {
+            if (inp !== inputEl && inp.value) inp.value = '';
+          });
+        }
+      } else if (reviewSheetItems[rIdx].category === cat) {
+        reviewSheetItems[rIdx].amount = 0;
+      }
+      recalcReviewTotalsFast();
     };
     window.onReviewDescChange = function(rIdx, val) {
       if (reviewSheetItems[rIdx]) reviewSheetItems[rIdx].description = (val || '').trim();
@@ -5532,6 +5622,7 @@
       await new Promise(r => setTimeout(r, 250));
 
       try {
+        if (typeof html2pdf === 'undefined') await window.sysconLoadLib('html2pdf');
         await html2pdf().set({
           margin: [5, 5, 5, 5],
           filename: fileName,
@@ -6011,7 +6102,9 @@
 
     async function exportStyledExcel(fileBase, rows) {
       if (!hasPerm('canExportExcel')) return alert('غير مصرح بالتصدير.');
-      if (!rows || rows.length === 0 || typeof ExcelJS === 'undefined') return;
+      if (!rows || rows.length === 0) return;
+      try { await Promise.all([window.sysconLoadLib('exceljs'), window.sysconLoadLib('filesaver')]); } catch (e) {}
+      if (typeof ExcelJS === 'undefined') return;
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('SYSCON Report', { views: [{ rightToLeft: true, showGridLines: true }] });
       const headers = rows[0];
@@ -6513,9 +6606,11 @@
       refreshIcons();
     };
 
-    window.handleManpowerExcelUpload = function(inp) {
+    window.handleManpowerExcelUpload = async function(inp) {
       const file = inp.files && inp.files[0];
-      if (!file || typeof XLSX === 'undefined') return;
+      if (!file) return;
+      try { await window.sysconLoadLib('xlsx'); } catch (e) { return alert('تعذر تحميل مكتبة قراءة Excel.'); }
+      if (typeof XLSX === 'undefined') return;
       const reader = new FileReader();
       reader.onload = ev => {
         const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: true });
@@ -6820,6 +6915,7 @@
         window.cachedClearancesList = list;
         lastKnownClearancesCount = list.length;
         window._sysconClearancesLoaded = true;
+        window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
 
         if (typeof window.onClearancesUpdatedHook === 'function') {
           window.onClearancesUpdatedHook();
@@ -7470,8 +7566,10 @@
     emptyEl.classList.add('hidden');
     const canDel = isMasterOrExec() || window.currentUser?.permissions?.canDeleteClearance;
     const canRej = isMasterOrExec() || window.currentUser?.permissions?.canRejectClearance;
+    const pageLimit = window._techStaffPageLimit || 50;
+    const visibleSlice = filtered.slice(0, pageLimit);
 
-    tbody.innerHTML = filtered.map(s => {
+    tbody.innerHTML = visibleSlice.map(s => {
       const exp = (s.items || []).reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
       const adv = parseFloat(s.advanceAmount) || 0;
       const bal = adv - exp;
@@ -7503,7 +7601,10 @@
           </td>
         </tr>
       `;
-    }).join('');
+    }).join('') + (filtered.length > pageLimit ? `
+      <tr><td colspan="8" class="py-3 text-center bg-slate-950/60">
+        <button type="button" onclick="window._techStaffPageLimit = (window._techStaffPageLimit || 50) + 50; renderTechniciansSectionDashboard();" class="sys-btn bg-teal-600 hover:bg-teal-500 text-white">عرض المزيد (متبقي ${filtered.length - pageLimit} استمارة)</button>
+      </td></tr>` : '');
   };
 
   window.renderLeaderDashboard = function() {
@@ -7569,8 +7670,10 @@
     emptyEl.classList.add('hidden');
     const canDel = isMasterOrExec() || window.currentUser?.permissions?.canDeleteClearance;
     const canRej = isMasterOrExec() || window.currentUser?.permissions?.canRejectClearance;
+    const pageLimit = window._leaderPageLimit || 50;
+    const visibleSlice = filtered.slice(0, pageLimit);
 
-    tbody.innerHTML = filtered.map(s => {
+    tbody.innerHTML = visibleSlice.map(s => {
       const exp = (s.items || []).reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
       const adv = parseFloat(s.advanceAmount) || 0;
       const bal = adv - exp;
@@ -7602,7 +7705,10 @@
           </td>
         </tr>
       `;
-    }).join('');
+    }).join('') + (filtered.length > pageLimit ? `
+      <tr><td colspan="8" class="py-3 text-center bg-slate-950/60">
+        <button type="button" onclick="window._leaderPageLimit = (window._leaderPageLimit || 50) + 50; renderLeaderDashboard();" class="sys-btn bg-sky-600 hover:bg-sky-500 text-white">عرض المزيد (متبقي ${filtered.length - pageLimit} استمارة)</button>
+      </td></tr>` : '');
   };
 
   // =========================================================================
@@ -7721,7 +7827,11 @@
     }).filter(Boolean).join(' | ') || '-';
   }
 
-  function rebuildManpowerRecords() {
+  let _lastMpBuiltClearancesVer = -1;
+  function rebuildManpowerRecords(forceRebuild = false) {
+    const curVer = window._sysconClearancesVersion || 0;
+    if (!forceRebuild && _lastMpBuiltClearancesVer === curVer && Array.isArray(window.mpRawData) && window.mpRawData.length > 0) return;
+    _lastMpBuiltClearancesVer = curVer;
     const sheets = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
     const excelOnly = (Array.isArray(window.mpRawData) ? window.mpRawData : []).filter(x => !x._fromClearance);
     const synced = sheets.map(s => {
@@ -7753,6 +7863,7 @@
       };
     });
     window.mpRawData = [...synced, ...excelOnly];
+    window._sysconMpVersion = (window._sysconMpVersion || 0) + 1;
   }
 
   window.populateMpDropdowns = function() {
@@ -7929,8 +8040,9 @@
     }
   };
 
-  window.exportManpowerDataToExcel = function() {
+  window.exportManpowerDataToExcel = async function() {
     rebuildManpowerRecords();
+    try { await Promise.all([window.sysconLoadLib('exceljs'), window.sysconLoadLib('filesaver')]); } catch (e) {}
     if (typeof ExcelJS === 'undefined') return alert('مكتبة Excel غير محملة.');
     const rows = [[
       '#', 'الكود', 'الموقع', 'المنطقة', 'القسم', 'التاريخ', 'الشهر',
@@ -8193,10 +8305,15 @@
   window.addEventListener('resize', applyScale);
   window.addEventListener('orientationchange', () => setTimeout(applyScale, 150));
 
+  let _scaleRaf = null;
+  function scheduleApplyScale() {
+    if (_scaleRaf) return;
+    _scaleRaf = requestAnimationFrame(() => { _scaleRaf = null; applyScale(); });
+  }
   document.addEventListener('DOMContentLoaded', () => {
     const els = ensureMobileElements();
     if (els && typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(applyScale).observe(els.sheet);
+      new ResizeObserver(scheduleApplyScale).observe(els.sheet);
     }
   });
 })();
@@ -8715,6 +8832,7 @@
   };
 
   window.exportSimplePrintOfficerExcelReport = async function() {
+    try { await Promise.all([window.sysconLoadLib('exceljs'), window.sysconLoadLib('filesaver')]); } catch (e) {}
     if (typeof ExcelJS === 'undefined' || typeof saveAs === 'undefined') {
       return alert('مكتبة تصدير Excel غير محملة حالياً، يرجى إعادة تحميل الصفحة.');
     }
@@ -9546,8 +9664,36 @@
     return 'قيد المراجعة';
   }
 
-  // بند 5: المطابقة التلقائية مع سجل الـ Manpower (مع حماية كاملة ضد التنبيهات الوهمية إذا كان الشهر غير مرفوع)
+  let _radarCacheStamp = '';
+  let _radarEvalCache = new Map();
+  let _radarBadgeCache = new Map();
+  let _mpMonthIndex = new Map();
+
+  function ensureRadarCacheFresh() {
+    const sheetsLen = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList.length : 0;
+    const mpLen = Array.isArray(window.mpRawData) ? window.mpRawData.length : 0;
+    const stamp = `${sheetsLen}_${window._sysconClearancesVersion || 0}_${mpLen}_${window._sysconMpVersion || 0}`;
+    if (stamp === _radarCacheStamp) return;
+    _radarCacheStamp = stamp;
+    _radarEvalCache.clear();
+    _radarBadgeCache.clear();
+    _mpMonthIndex.clear();
+    const mp = Array.isArray(window.mpRawData) ? window.mpRawData : [];
+    for (let i = 0; i < mp.length; i++) {
+      const r = mp[i];
+      const rDay = parseDayNumber(r?.date);
+      if (rDay === null) continue;
+      const mk = getMonthKeyFromDay(rDay);
+      if (!mk) continue;
+      let bucket = _mpMonthIndex.get(mk);
+      if (!bucket) { bucket = []; _mpMonthIndex.set(mk, bucket); }
+      bucket.push({ r, rDay, rSites: extractPureSites(`${r.code || ''} + ${r.site || ''}`) });
+    }
+  }
+
+  // بند 5: المطابقة التلقائية مع سجل الـ Manpower (مفهرسة بالشهر لسرعة فائقة)
   function evaluateManpowerMatch(sheet) {
+    ensureRadarCacheFresh();
     const mp = Array.isArray(window.mpRawData) ? window.mpRawData : [];
     const tRange = getDateRange(sheet);
     const tSites = extractPureSites(sheet);
@@ -9563,13 +9709,10 @@
 
     const targetMonths = new Set([getMonthKeyFromDay(tRange.startDay), getMonthKeyFromDay(tRange.endDay)]);
     const monthMpRows = [];
-    for (const r of mp) {
-      const rDay = parseDayNumber(r?.date);
-      if (rDay === null) continue;
-      if (targetMonths.has(getMonthKeyFromDay(rDay))) {
-        monthMpRows.push({ r, rDay });
-      }
-    }
+    targetMonths.forEach(mk => {
+      const b = _mpMonthIndex.get(mk);
+      if (b) { for (let i = 0; i < b.length; i++) monthMpRows.push(b[i]); }
+    });
 
     if (monthMpRows.length === 0) {
       const mLabel = [...targetMonths].filter(Boolean).join(' / ');
@@ -9583,7 +9726,7 @@
 
     const siteMatchedRows = [];
     for (const entry of monthMpRows) {
-      const rSites = extractPureSites(`${entry.r.code || ''} + ${entry.r.site || ''}`);
+      const rSites = entry.rSites || extractPureSites(`${entry.r.code || ''} + ${entry.r.site || ''}`);
       if (rSites.some(cs => tSites.includes(cs))) {
         siteMatchedRows.push(entry);
       }
@@ -9795,8 +9938,13 @@
     return true;
   }
 
-  // التقييم الكامل (مؤشر الاشتباه Risk Score + قائمة أسباب التحذير + Manpower + الخط الزمني للموقع)
+  // التقييم الكامل (مع كاش ذكي O(1) لكل تصفية يتحدث تلقائياً عند تغيير البيانات)
   function evaluateSheetFull(sheet) {
+    ensureRadarCacheFresh();
+    const cacheKey = (sheet && sheet.id && sheet.id !== '__NEW_CANDIDATE__') ? sheet.id : null;
+    if (cacheKey && _radarEvalCache.has(cacheKey)) {
+      return _radarEvalCache.get(cacheKey);
+    }
     const base = analyzeCandidate(sheet, null);
     const mp = evaluateManpowerMatch(sheet);
     const warnings = [];
@@ -9893,7 +10041,7 @@
 
     timeline.sort((a, b) => (a.sortDay - b.sortDay));
 
-    return {
+    const resObj = {
       high: base.high,
       medium: base.medium,
       relatedVisits: base.relatedVisits,
@@ -9902,6 +10050,8 @@
       riskLevel,
       timeline
     };
+    if (cacheKey) _radarEvalCache.set(cacheKey, resObj);
+    return resObj;
   }
 
   function hasAlert(s) {
@@ -9912,6 +10062,8 @@
 
   function getTableBadgeHtml(s) {
     if (!s || isRejectedSheet(s)) return '';
+    ensureRadarCacheFresh();
+    if (s.id && _radarBadgeCache.has(s.id)) return _radarBadgeCache.get(s.id);
     const ev = evaluateSheetFull(s);
     const pills = [];
 
@@ -9935,7 +10087,9 @@
       pills.push(`<span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-950 text-amber-200 border border-amber-500/60">📋 اختلاف مع Manpower</span>`);
     }
 
-    return pills.length > 0 ? `<div class="mt-1 flex flex-wrap gap-1">${pills.join('')}</div>` : '';
+    const outHtml = pills.length > 0 ? `<div class="mt-1 flex flex-wrap gap-1">${pills.join('')}</div>` : '';
+    if (s.id) _radarBadgeCache.set(s.id, outHtml);
+    return outHtml;
   }
 
   // شريط شاشة الفحص (بند 4 التبرير + بند 5 Manpower + بند 6 مؤشر الاشتباه والخط الزمني للموقع)
@@ -10995,6 +11149,7 @@
     };
 
     window.downloadEngineerMonthlyPdfReport = async function() {
+      try { await window.sysconLoadLib('html2pdf'); } catch (e) {}
       if (typeof html2pdf === 'undefined') return alert('مكتبة تحميل PDF غير متاحة حالياً.');
       const eng = document.getElementById('empPdfEngSelect')?.value || '';
       const ym = getSelectedYearMonth();
