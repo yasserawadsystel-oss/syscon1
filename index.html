@@ -11786,24 +11786,38 @@
     host.className = 'syscon-bulk-print-host';
     host.style.cssText = 'display:block; width:100%; margin:0; padding:0; background:#ffffff;';
 
+    const prevReviewItem = window.currentReviewItem;
+
     sheets.forEach((s, idx) => {
       const pageWrap = buildPrintableCloneForSheet(s, idx, sheets.length);
-      if (pageWrap) host.appendChild(pageWrap);
+      if (pageWrap) {
+        pageWrap.style.cssText = 'display:block; width:100%; margin:0; padding:0; text-align:center;';
+        const card = pageWrap.firstElementChild;
+        if (card) {
+          card.style.width = '980px';
+          card.style.maxWidth = '100%';
+          card.style.minWidth = '0';
+          card.style.margin = '0 auto';
+          card.style.transform = 'none';
+          const h = card.scrollHeight || card.offsetHeight || 520;
+          const z = Math.min(1, 720 / h);
+          card.style.zoom = z.toFixed(4);
+        }
+        host.appendChild(pageWrap);
+      }
     });
 
+    window.currentReviewItem = prevReviewItem;
     if (typeof window.closeClearanceModal === 'function') window.closeClearanceModal();
 
+    if (host.children.length === 0) {
+      return alert('تعذر تجهيز أوراق الطباعة الجماعية.');
+    }
+
     document.body.appendChild(host);
-    // ضبط الزوم لكل صفحة لتملأ A4 بالعرض بشكل سليم
-    host.querySelectorAll('.syscon-bulk-page > div').forEach(card => {
-      const cardW = card.scrollWidth || card.offsetWidth || 980;
-      const cardH = card.scrollHeight || card.offsetHeight || 480;
-      const exactZoom = Math.min(1076 / cardW, 746 / cardH);
-      card.style.zoom = exactZoom.toFixed(4);
-    });
 
     const engName = String(sheets[0].submittedByEngineer || 'مهندس').replace(/[\\\/:*?"<>|]/g, '_');
-    window._sysconCustomPrintMode = 'HANDOVER'; // لمنع beforeprint من استبدال المحتوى المجمّع
+    window._sysconCustomPrintMode = 'HANDOVER';
     document.title = `تصفيات_${engName}_${sheets.length}`;
 
     let dialogShown = false;
@@ -11819,7 +11833,7 @@
       setTimeout(() => {
         if (!dialogShown && !document.hidden) onFinished();
       }, 2400);
-    }, 200);
+    }, 250);
   };
 
   // =========================================================================
