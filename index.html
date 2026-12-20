@@ -11794,6 +11794,8 @@
         pageWrap.style.cssText = 'display:block; width:100%; margin:0; padding:0; text-align:center;';
         const card = pageWrap.firstElementChild;
         if (card) {
+          card.removeAttribute('id');
+          card.style.position = 'static';
           card.style.width = '980px';
           card.style.maxWidth = '100%';
           card.style.minWidth = '0';
