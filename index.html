@@ -3200,6 +3200,86 @@
       localStorage.setItem(PERSIST_SESSION_KEY, JSON.stringify(window.currentUser));
     }
 
+    const INSTANT_CLEARANCES_KEY = "syscon_instant_clearances_v1";
+    const INSTANT_USERS_KEY = "syscon_instant_users_v1";
+    let _instantClrTimer = null;
+    let _instantUsrTimer = null;
+
+    function saveInstantClearancesCache(list) {
+      clearTimeout(_instantClrTimer);
+      _instantClrTimer = setTimeout(() => {
+        try {
+          const compact = (list || []).map(s => {
+            const copy = Object.assign({}, s);
+            if (typeof copy.signatureData === 'string' && copy.signatureData.length > 80) {
+              copy.signatureData = 'STAMP_APPROVED';
+            }
+            if (Array.isArray(copy.items)) {
+              copy.items = copy.items.map(it => {
+                if (!it) return it;
+                const ic = Object.assign({}, it);
+                if (ic.receiptImage) { delete ic.receiptImage; ic._hasReceipt = true; }
+                return ic;
+              });
+            }
+            return copy;
+          });
+          const trySave = (arr) => {
+            try {
+              localStorage.setItem(INSTANT_CLEARANCES_KEY, JSON.stringify(arr));
+              return true;
+            } catch (e) { return false; }
+          };
+          if (!trySave(compact)) {
+            if (!trySave(compact.slice(0, 300))) {
+              if (!trySave(compact.slice(0, 150))) {
+                trySave(compact.slice(0, 60));
+              }
+            }
+          }
+        } catch (e) {}
+      }, 400);
+    }
+
+    function saveInstantUsersCache(users) {
+      clearTimeout(_instantUsrTimer);
+      _instantUsrTimer = setTimeout(() => {
+        try {
+          const compact = (users || []).map(u => {
+            const c = Object.assign({}, u);
+            delete c.password;
+            delete c.pass;
+            return c;
+          });
+          localStorage.setItem(INSTANT_USERS_KEY, JSON.stringify(compact));
+        } catch (e) {}
+      }, 600);
+    }
+
+    function hydrateInstantCacheOnBoot() {
+      try {
+        const rawU = localStorage.getItem(INSTANT_USERS_KEY);
+        if (rawU) {
+          const uArr = JSON.parse(rawU);
+          if (Array.isArray(uArr) && uArr.length > 0 && window.cachedUsersList.length === 0) {
+            window.cachedUsersList = uArr;
+          }
+        }
+      } catch (e) {}
+      try {
+        const rawC = localStorage.getItem(INSTANT_CLEARANCES_KEY);
+        if (rawC) {
+          const cArr = JSON.parse(rawC);
+          if (Array.isArray(cArr) && cArr.length > 0 && window.cachedClearancesList.length === 0) {
+            window.cachedClearancesList = cArr;
+            lastKnownClearancesCount = cArr.length;
+            window._sysconClearancesLoaded = true;
+            window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
+          }
+        }
+      } catch (e) {}
+    }
+
     function restoreSession() {
       try {
         const raw = localStorage.getItem(PERSIST_SESSION_KEY);
@@ -3207,12 +3287,14 @@
         const saved = JSON.parse(raw);
         if (!saved || !saved.id) return false;
         Object.assign(window.currentUser, saved);
+        hydrateInstantCacheOnBoot();
         document.getElementById('headerUserName').textContent = window.currentUser.name;
         document.getElementById('headerUserRole').textContent = window.currentUser.jobTitle;
         document.getElementById('m_approvedBy').textContent = window.currentUser.name;
         const _ov = document.getElementById('loginOverlay'); if (_ov) { _ov.style.removeProperty('display'); _ov.classList.add('hidden'); _ov.classList.remove('flex'); }
         applyRoleUI();
         setAppMode(window.currentUser.activeViewMode || 'leader');
+        renderEngineersDirectoryTable();
         bindFirebaseListeners();
         startHeartbeat(false);
         renderAllViews();
@@ -6887,6 +6969,7 @@
         }
       });
       window.cachedUsersList = users;
+      saveInstantUsersCache(users);
 
       if (window.currentUser.id) {
         const me = users.find(u => u.id === window.currentUser.id);
@@ -6904,9 +6987,27 @@
       dataListenersBound = false;
     }
 
+    window.hydrateSysconInstantCache = hydrateInstantCacheOnBoot;
+
     function bindFirebaseListeners() {
       if (typeof db === 'undefined' || !window.currentUser.id || dataListenersBound) return;
       dataListenersBound = true;
+
+      hydrateInstantCacheOnBoot();
+      if (!window._sysconClearancesLoaded) {
+        db.collection("clearance_sheets").get({ source: 'cache' }).then(snap => {
+          if (window._sysconClearancesLoaded || !snap || snap.empty) return;
+          const list = [];
+          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          window.cachedClearancesList = list;
+          lastKnownClearancesCount = list.length;
+          window._sysconClearancesLoaded = true;
+          window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
+          if (typeof window.onClearancesUpdatedHook === 'function') window.onClearancesUpdatedHook();
+          renderAllViews();
+        }).catch(() => {});
+      }
 
       const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
         const list = [];
@@ -6916,6 +7017,7 @@
         lastKnownClearancesCount = list.length;
         window._sysconClearancesLoaded = true;
         window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
+        saveInstantClearancesCache(list);
 
         if (typeof window.onClearancesUpdatedHook === 'function') {
           window.onClearancesUpdatedHook();
@@ -7150,6 +7252,8 @@
       window.stopSysconDataListeners();
     }
     localStorage.removeItem(PERSIST_KEY);
+    localStorage.removeItem("syscon_instant_clearances_v1");
+    localStorage.removeItem("syscon_instant_users_v1");
 
     window.currentUser = {
       id: '', name: '', email: '', phone: '',
@@ -7648,12 +7752,13 @@
     });
 
     const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
-    setT('statTotalAdvance', tAdv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statTotalExpenses', tExp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statNetBalance', Math.abs(tAdv - tExp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statPendingCount', pend);
-    setT('badgePendingCount', pend);
-    setT('tableCountBadge', `${filtered.length} استمارة`);
+    const isInitialLoading = !window._sysconClearancesLoaded && filtered.length === 0;
+    setT('statTotalAdvance', isInitialLoading ? '...' : tAdv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statTotalExpenses', isInitialLoading ? '...' : tExp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statNetBalance', isInitialLoading ? '...' : Math.abs(tAdv - tExp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statPendingCount', isInitialLoading ? '...' : pend);
+    setT('badgePendingCount', isInitialLoading ? '...' : pend);
+    setT('tableCountBadge', isInitialLoading ? 'جاري التحميل...' : `${filtered.length} استمارة`);
 
     const tbody = document.getElementById('leaderTableBody');
     const emptyEl = document.getElementById('tableEmptyState');
@@ -11456,7 +11561,6 @@
 
   window.poSetEngineerFilter = function(engKey) {
     selectedEngineerFilter = engKey || 'ALL';
-    // عند اختيار مهندس محدد، نلغي تحديد أي تصفية لا تخصه لمنع خلط مهندسين
     if (selectedEngineerFilter !== 'ALL') {
       const toPrint = getToPrintSheets();
       for (const id of [...selectedSheetIds]) {
@@ -11474,7 +11578,6 @@
     if (!s) return;
 
     if (checked) {
-      // لو فيه تصفيات محددة لمهندس آخر، ننبّه مسؤول الطباعة ليبقى كل أمر طباعة جماعية لمهندس واحد
       if (selectedSheetIds.size > 0) {
         const firstId = [...selectedSheetIds][0];
         const firstSheet = (window.cachedClearancesList || []).find(x => x.id === firstId);
@@ -11497,7 +11600,6 @@
     if (!panel) return;
     const toPrint = getToPrintSheets();
     if (selectedEngineerFilter === 'ALL') {
-      // نجمع المهندسين الموجودين؛ لو مهندس واحد نحدد الكل، غير ذلك نطلب اختياره
       const engKeys = [...new Set(toPrint.map(s => normAr(s.submittedByEngineer || '')).filter(Boolean))];
       if (engKeys.length > 1) {
         alert('يرجى اختيار المهندس من قائمة (تصفية حسب المهندس) أولاً لتحديد جميع تصفياته دفعة واحدة.');
@@ -11538,13 +11640,11 @@
     refreshBulkToolbarUI();
   }
 
-  // حقن شريط اختيار المهندس + مربعات التحديد + زر الإرجاع للمهندس داخل لوحة مسؤول الطباعة فقط
   function enhanceSimplePrintOfficerPanel() {
     const panel = document.getElementById('simplePrintOfficerPanel');
     if (!panel || panel.classList.contains('hidden')) return;
 
     const toPrint = getToPrintSheets();
-    // هل نحن في تبويب "جاهز للطباعة"؟ (وجود أزرار simplePrintNow)
     const isReadyTab = panel.querySelector('button[onclick*="simplePrintNow"]') !== null ||
                        (panel.textContent || '').includes('التصفيات المطلوب طباعتها الآن');
     if (!isReadyTab) return;
@@ -11552,7 +11652,6 @@
     const table = panel.querySelector('table');
     if (!table) return;
 
-    // 1. بناء قائمة المهندسين الموجودين في قائمة الطباعة
     const engMap = new Map();
     toPrint.forEach(s => {
       const raw = String(s.submittedByEngineer || '').trim();
@@ -11566,7 +11665,6 @@
       selectedEngineerFilter = 'ALL';
     }
 
-    // 2. حقن شريط الطباعة الجماعية فوق جدول التصفيات المطلوب طباعتها
     const tableCard = table.closest('.sys-card');
     if (tableCard && !document.getElementById('poBulkPrintToolbar')) {
       const bar = document.createElement('div');
@@ -11596,7 +11694,6 @@
       }
     }
 
-    // 3. إضافة عمود الـ Checkbox في رأس الجدول
     const theadRow = table.querySelector('thead tr');
     if (theadRow && !theadRow.querySelector('.po-chk-th')) {
       const th = document.createElement('th');
@@ -11605,7 +11702,6 @@
       theadRow.prepend(th);
     }
 
-    // 4. إضافة Checkbox + زر "إرجاع للمهندس" لكل صف
     table.querySelectorAll('tbody tr').forEach(tr => {
       const printBtn = tr.querySelector('button[onclick*="simplePrintNow"]');
       if (!printBtn) return;
@@ -11639,7 +11735,6 @@
     applyEngineerFilterToTable();
   }
 
-  // ربط التعديل تلقائياً كلما أُعيد رسم لوحة مسؤول الطباعة
   const _origRenderPo = window.renderSimplePrintOfficerDashboard;
   if (typeof _origRenderPo === 'function') {
     window.renderSimplePrintOfficerDashboard = function() {
@@ -11649,9 +11744,6 @@
     };
   }
 
-  // =========================================================================
-  // 1. الطباعة الجماعية في أمر طباعة واحد (كل تصفية في صفحة A4 بالعرض مستقلة)
-  // =========================================================================
   function buildPrintableCloneForSheet(sheet, idx, total) {
     window.openClearanceReview(sheet.id, true);
     const sheetEl = document.getElementById('printableSheet');
@@ -11838,9 +11930,6 @@
     }, 250);
   };
 
-  // =========================================================================
-  // 2. زر إرجاع التصفية للمهندس مع كومنت / سبب إلزامي (لمسؤول الطباعة)
-  // =========================================================================
   window.poOpenReturnToEngineerModal = function(sheetId) {
     const s = (window.cachedClearancesList || []).find(x => x.id === sheetId);
     if (!s) return alert('لم يتم العثور على التصفية.');
