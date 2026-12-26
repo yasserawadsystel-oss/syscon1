@@ -1085,6 +1085,9 @@
           <button type="button" id="btnHeaderFullReport" onclick="openFullSystemReportModal()" class="sys-btn bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="file-spreadsheet" class="lucide-inline"></i><span>التقرير الشامل</span>
           </button>
+          <button type="button" id="btnLoadFullArchive" onclick="window.loadAllClearancesArchive && window.loadAllClearancesArchive()" class="sys-btn bg-amber-600 hover:bg-amber-500 text-white">
+            <i data-lucide="archive" class="lucide-inline"></i><span>تحميل كل الأرشيف</span>
+          </button>
           <button type="button" id="btnHeaderEngineerMonthlyPdf" onclick="window.openEngineerMonthlyPdfModal()" class="sys-btn bg-rose-600 hover:bg-rose-500 text-white">
             <i data-lucide="file-text" class="lucide-inline"></i><span>تقرير مهندس PDF</span>
           </button>
@@ -3225,17 +3228,11 @@
             return copy;
           });
           const trySave = (arr) => {
-            try {
-              localStorage.setItem(INSTANT_CLEARANCES_KEY, JSON.stringify(arr));
-              return true;
-            } catch (e) { return false; }
+            try { localStorage.setItem(INSTANT_CLEARANCES_KEY, JSON.stringify(arr)); return true; }
+            catch (e) { return false; }
           };
           if (!trySave(compact)) {
-            if (!trySave(compact.slice(0, 300))) {
-              if (!trySave(compact.slice(0, 150))) {
-                trySave(compact.slice(0, 60));
-              }
-            }
+            if (!trySave(compact.slice(0, 150))) trySave(compact.slice(0, 60));
           }
         } catch (e) {}
       }, 400);
@@ -3247,8 +3244,7 @@
         try {
           const compact = (users || []).map(u => {
             const c = Object.assign({}, u);
-            delete c.password;
-            delete c.pass;
+            delete c.password; delete c.pass;
             return c;
           });
           localStorage.setItem(INSTANT_USERS_KEY, JSON.stringify(compact));
@@ -3294,7 +3290,6 @@
         const _ov = document.getElementById('loginOverlay'); if (_ov) { _ov.style.removeProperty('display'); _ov.classList.add('hidden'); _ov.classList.remove('flex'); }
         applyRoleUI();
         setAppMode(window.currentUser.activeViewMode || 'leader');
-        renderEngineersDirectoryTable();
         bindFirebaseListeners();
         startHeartbeat(false);
         renderAllViews();
@@ -4159,10 +4154,10 @@
         const img = new Image();
         img.onload = () => {
           const c = document.createElement('canvas');
-          const scale = img.width > 750 ? 750 / img.width : 1;
+          const scale = img.width > 500 ? 500 / img.width : 1;
           c.width = img.width * scale; c.height = img.height * scale;
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          currentDraftReceiptBase64 = c.toDataURL('image/jpeg', 0.6);
+          currentDraftReceiptBase64 = c.toDataURL('image/jpeg', 0.42);
           if (lbl) lbl.innerText = 'تم إرفاق الفاتورة';
         };
         img.src = ev.target.result;
@@ -6987,29 +6982,16 @@
       dataListenersBound = false;
     }
 
-    window.hydrateSysconInstantCache = hydrateInstantCacheOnBoot;
-
     function bindFirebaseListeners() {
       if (typeof db === 'undefined' || !window.currentUser.id || dataListenersBound) return;
       dataListenersBound = true;
 
       hydrateInstantCacheOnBoot();
-      if (!window._sysconClearancesLoaded) {
-        db.collection("clearance_sheets").get({ source: 'cache' }).then(snap => {
-          if (window._sysconClearancesLoaded || !snap || snap.empty) return;
-          const list = [];
-          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          window.cachedClearancesList = list;
-          lastKnownClearancesCount = list.length;
-          window._sysconClearancesLoaded = true;
-          window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
-          if (typeof window.onClearancesUpdatedHook === 'function') window.onClearancesUpdatedHook();
-          renderAllViews();
-        }).catch(() => {});
-      }
-
-      const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
+      window._sysconClearancesLimit = window._sysconClearancesLimit || 150;
+      const unsubClearances = db.collection("clearance_sheets")
+        .orderBy("createdAt", "desc")
+        .limit(window._sysconClearancesLimit)
+        .onSnapshot(snap => {
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -7099,6 +7081,16 @@
     window.applySysconRoleUI = applyRoleUI;
     window.startSysconDataListeners = bindFirebaseListeners;
     window.stopSysconDataListeners = unbindFirebaseListeners;
+    window.loadAllClearancesArchive = function() {
+      const btn = document.getElementById('btnLoadFullArchive');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>جاري تحميل الأرشيف...</span>'; }
+      window._sysconClearancesLimit = 2000;
+      unbindFirebaseListeners();
+      bindFirebaseListeners();
+      setTimeout(() => {
+        if (btn) { btn.innerHTML = '<span>✓ تم تحميل الأرشيف الكامل</span>'; }
+      }, 1500);
+    };
     window.startSysconHeartbeat = startHeartbeat;
     window.stopSysconHeartbeat = function() {
       if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
@@ -7252,8 +7244,6 @@
       window.stopSysconDataListeners();
     }
     localStorage.removeItem(PERSIST_KEY);
-    localStorage.removeItem("syscon_instant_clearances_v1");
-    localStorage.removeItem("syscon_instant_users_v1");
 
     window.currentUser = {
       id: '', name: '', email: '', phone: '',
@@ -7752,13 +7742,12 @@
     });
 
     const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
-    const isInitialLoading = !window._sysconClearancesLoaded && filtered.length === 0;
-    setT('statTotalAdvance', isInitialLoading ? '...' : tAdv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statTotalExpenses', isInitialLoading ? '...' : tExp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statNetBalance', isInitialLoading ? '...' : Math.abs(tAdv - tExp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-    setT('statPendingCount', isInitialLoading ? '...' : pend);
-    setT('badgePendingCount', isInitialLoading ? '...' : pend);
-    setT('tableCountBadge', isInitialLoading ? 'جاري التحميل...' : `${filtered.length} استمارة`);
+    setT('statTotalAdvance', tAdv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statTotalExpenses', tExp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statNetBalance', Math.abs(tAdv - tExp).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setT('statPendingCount', pend);
+    setT('badgePendingCount', pend);
+    setT('tableCountBadge', `${filtered.length} استمارة`);
 
     const tbody = document.getElementById('leaderTableBody');
     const emptyEl = document.getElementById('tableEmptyState');
@@ -11462,6 +11451,7 @@
     };
   })();
   </script>
+
 <!-- ========================================================================= -->
 <!-- إضافات مسؤول الطباعة فقط:                                                  -->
 <!-- 1. طباعة جماعية لعدة تصفيات لمهندس واحد في أمر طباعة واحد                  -->
@@ -11471,19 +11461,27 @@
   @media print {
     #sysconOfficialPrintHost.syscon-bulk-print-host {
       display: block !important;
+      position: static !important;
       width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      page-break-inside: auto !important;
+      break-inside: auto !important;
     }
-    #sysconOfficialPrintHost .syscon-bulk-page {
-      display: flex !important;
-      justify-content: center !important;
-      align-items: flex-start !important;
+    #sysconOfficialPrintHost.syscon-bulk-print-host .syscon-bulk-page {
+      display: block !important;
+      position: relative !important;
       width: 100% !important;
+      overflow: visible !important;
+      text-align: center !important;
       page-break-after: always !important;
       break-after: page !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
-    #sysconOfficialPrintHost .syscon-bulk-page:last-child {
+    #sysconOfficialPrintHost.syscon-bulk-print-host .syscon-bulk-page:last-child {
       page-break-after: auto !important;
       break-after: auto !important;
     }
@@ -11517,11 +11515,6 @@
     return `${s?.siteName || '-'} - ${s?.sheetNumber || 'SYS-0000'}`;
   }
 
-  function fmtCode(s) {
-    if (typeof window.getSysconFormattedCode === 'function') return window.getSysconFormattedCode(s);
-    return s?.sheetNumber || 'SYS-0000';
-  }
-
   function nowDateTimeStr() {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${now.toLocaleDateString('en-GB')}`;
@@ -11536,7 +11529,6 @@
     return ready.filter(s => !s.deliveredToAccounts && !s.hrConfirmed && s.printedReadyForHandover !== true);
   }
 
-  // تنظيف التحديدات من أي تصفية لم تعد في قائمة "جاهز للطباعة"
   function pruneSelection() {
     const validIds = new Set(getToPrintSheets().map(s => s.id));
     for (const id of [...selectedSheetIds]) {
@@ -11576,7 +11568,6 @@
   window.poToggleSheetSelect = function(sheetId, checked) {
     const s = (window.cachedClearancesList || []).find(x => x.id === sheetId);
     if (!s) return;
-
     if (checked) {
       if (selectedSheetIds.size > 0) {
         const firstId = [...selectedSheetIds][0];
@@ -11607,7 +11598,6 @@
         return;
       }
     }
-
     const visibleChks = [...panel.querySelectorAll('.po-row-chk')].filter(cb => {
       const tr = cb.closest('tr');
       return tr && tr.style.display !== 'none';
@@ -11643,12 +11633,10 @@
   function enhanceSimplePrintOfficerPanel() {
     const panel = document.getElementById('simplePrintOfficerPanel');
     if (!panel || panel.classList.contains('hidden')) return;
-
     const toPrint = getToPrintSheets();
     const isReadyTab = panel.querySelector('button[onclick*="simplePrintNow"]') !== null ||
                        (panel.textContent || '').includes('التصفيات المطلوب طباعتها الآن');
     if (!isReadyTab) return;
-
     const table = panel.querySelector('table');
     if (!table) return;
 
@@ -11687,11 +11675,8 @@
         </button>
       `;
       const cardHeader = tableCard.firstElementChild;
-      if (cardHeader && cardHeader.nextSibling) {
-        tableCard.insertBefore(bar, cardHeader.nextSibling);
-      } else {
-        tableCard.prepend(bar);
-      }
+      if (cardHeader && cardHeader.nextSibling) tableCard.insertBefore(bar, cardHeader.nextSibling);
+      else tableCard.prepend(bar);
     }
 
     const theadRow = table.querySelector('thead tr');
@@ -11783,7 +11768,7 @@
 
     const pageWrap = document.createElement('div');
     pageWrap.className = 'syscon-bulk-page';
-    pageWrap.style.cssText = 'display:flex; justify-content:center; align-items:flex-start; width:100%; margin:0; padding:0;';
+    pageWrap.style.cssText = 'display:block; width:100%; margin:0; padding:0; text-align:center;';
     pageWrap.appendChild(card);
     return pageWrap;
   }
@@ -11841,15 +11826,9 @@
 
       if (typeof db !== 'undefined') {
         await db.collection('clearance_sheets').doc(id).update({
-          printedReadyForHandover: true,
-          printedReadyAt: timeStr,
-          printedReadyBy: officer,
-          isPrinted: true,
-          printCount: nextCnt,
-          firstPrintedBy: firstBy,
-          firstPrintedAtStr: firstAt,
-          lastPrintedBy: officer,
-          lastPrintedAtStr: timeStr
+          printedReadyForHandover: true, printedReadyAt: timeStr, printedReadyBy: officer,
+          isPrinted: true, printCount: nextCnt, firstPrintedBy: firstBy,
+          firstPrintedAtStr: firstAt, lastPrintedBy: officer, lastPrintedAtStr: timeStr
         }).catch(() => {});
       }
       selectedSheetIds.delete(id);
@@ -11904,9 +11883,7 @@
     window.currentReviewItem = prevReviewItem;
     if (typeof window.closeClearanceModal === 'function') window.closeClearanceModal();
 
-    if (host.children.length === 0) {
-      return alert('تعذر تجهيز أوراق الطباعة الجماعية.');
-    }
+    if (host.children.length === 0) return alert('تعذر تجهيز أوراق الطباعة الجماعية.');
 
     document.body.appendChild(host);
 
@@ -11981,23 +11958,12 @@
 
     try {
       await db.collection('clearance_sheets').doc(s.id).update({
-        status: 'REJECTED',
-        isApproved: false,
-        isRejected: true,
-        signatureData: null,
-        printedReadyForHandover: false,
-        deliveredToAccounts: false,
-        hrConfirmed: false,
-        cancelReason: comment,
-        rejectionReason: comment,
-        canceledBy: officer,
-        canceledAt: Date.now()
+        status: 'REJECTED', isApproved: false, isRejected: true, signatureData: null,
+        printedReadyForHandover: false, deliveredToAccounts: false, hrConfirmed: false,
+        cancelReason: comment, rejectionReason: comment, canceledBy: officer, canceledAt: Date.now()
       });
 
-      s.status = 'REJECTED';
-      s.isRejected = true;
-      s.printedReadyForHandover = false;
-      s.cancelReason = comment;
+      s.status = 'REJECTED'; s.isRejected = true; s.printedReadyForHandover = false; s.cancelReason = comment;
       selectedSheetIds.delete(s.id);
 
       if (typeof window.logSysconAudit === 'function') {
@@ -12005,12 +11971,8 @@
       }
       if (typeof window.sendSysconNotif === 'function') {
         await window.sendSysconNotif({
-          targetUserId: s.engineerUserId,
-          targetEmail: s.engineerEmail,
-          targetName: s.submittedByEngineer,
-          siteName: full,
-          sheetId: s.id,
-          actionTitle: 'إرجاع التصفية للتعديل (مسؤول الطباعة)',
+          targetUserId: s.engineerUserId, targetEmail: s.engineerEmail, targetName: s.submittedByEngineer,
+          siteName: full, sheetId: s.id, actionTitle: 'إرجاع التصفية للتعديل (مسؤول الطباعة)',
           message: `أعاد مسؤول الطباعة (${officer}) التصفية (${full}) للتعديل. السبب: "${comment}"`
         });
       }
