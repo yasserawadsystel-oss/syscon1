@@ -1085,9 +1085,6 @@
           <button type="button" id="btnHeaderFullReport" onclick="openFullSystemReportModal()" class="sys-btn bg-emerald-600 hover:bg-emerald-500 text-white">
             <i data-lucide="file-spreadsheet" class="lucide-inline"></i><span>التقرير الشامل</span>
           </button>
-          <button type="button" id="btnLoadFullArchive" onclick="window.loadAllClearancesArchive && window.loadAllClearancesArchive()" class="sys-btn bg-amber-600 hover:bg-amber-500 text-white">
-            <i data-lucide="archive" class="lucide-inline"></i><span>تحميل كل الأرشيف</span>
-          </button>
           <button type="button" id="btnHeaderEngineerMonthlyPdf" onclick="window.openEngineerMonthlyPdfModal()" class="sys-btn bg-rose-600 hover:bg-rose-500 text-white">
             <i data-lucide="file-text" class="lucide-inline"></i><span>تقرير مهندس PDF</span>
           </button>
@@ -6987,19 +6984,14 @@
       dataListenersBound = true;
 
       hydrateInstantCacheOnBoot();
-      window._sysconClearancesLimit = window._sysconClearancesLimit || 150;
-      const unsubClearances = db.collection("clearance_sheets")
-        .orderBy("createdAt", "desc")
-        .limit(window._sysconClearancesLimit)
-        .onSnapshot(snap => {
-        const list = [];
-        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+
+      const applyClearancesList = (list, isFullSync) => {
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         window.cachedClearancesList = list;
         lastKnownClearancesCount = list.length;
         window._sysconClearancesLoaded = true;
         window._sysconClearancesVersion = (window._sysconClearancesVersion || 0) + 1;
-        saveInstantClearancesCache(list);
+        if (isFullSync) saveInstantClearancesCache(list);
 
         if (typeof window.onClearancesUpdatedHook === 'function') {
           window.onClearancesUpdatedHook();
@@ -7013,6 +7005,25 @@
           const updated = list.find(x => x.id === currentReviewItem.id);
           if (updated && !typing) openClearanceReview(updated.id, false);
         }
+      };
+
+      // المرحلة 1: جلب سريع لأحدث 100 تصفية فقط لو الكاش فاضي عشان الشاشة تفتح فوراً
+      let fullSyncReceived = false;
+      if (window.cachedClearancesList.length === 0) {
+        db.collection("clearance_sheets").orderBy("createdAt", "desc").limit(100).get().then(snap => {
+          if (fullSyncReceived || !snap || snap.empty) return;
+          const fastList = [];
+          snap.forEach(doc => fastList.push({ id: doc.id, ...doc.data() }));
+          applyClearancesList(fastList, false);
+        }).catch(() => {});
+      }
+
+      // المرحلة 2: مستمع لحظي كامل في الخلفية لكل التصفيات عشان الإجماليات والأرقام تفضل 100% دقيقة ومحدثة دايماً
+      const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
+        fullSyncReceived = true;
+        const list = [];
+        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+        applyClearancesList(list, true);
       }, () => {});
       activeDataUnsubscribers.push(unsubClearances);
 
@@ -7081,16 +7092,6 @@
     window.applySysconRoleUI = applyRoleUI;
     window.startSysconDataListeners = bindFirebaseListeners;
     window.stopSysconDataListeners = unbindFirebaseListeners;
-    window.loadAllClearancesArchive = function() {
-      const btn = document.getElementById('btnLoadFullArchive');
-      if (btn) { btn.disabled = true; btn.innerHTML = '<span>جاري تحميل الأرشيف...</span>'; }
-      window._sysconClearancesLimit = 2000;
-      unbindFirebaseListeners();
-      bindFirebaseListeners();
-      setTimeout(() => {
-        if (btn) { btn.innerHTML = '<span>✓ تم تحميل الأرشيف الكامل</span>'; }
-      }, 1500);
-    };
     window.startSysconHeartbeat = startHeartbeat;
     window.stopSysconHeartbeat = function() {
       if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
