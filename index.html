@@ -71,6 +71,7 @@
     };
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
+    try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
     db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
   </script>
 
@@ -3245,6 +3246,7 @@
             return c;
           });
           localStorage.setItem(INSTANT_USERS_KEY, JSON.stringify(compact));
+          localStorage.setItem(INSTANT_USERS_KEY + "_ts", String(Date.now()));
         } catch (e) {}
       }, 600);
     }
@@ -7007,27 +7009,58 @@
         }
       };
 
-      // المرحلة 1: جلب سريع لأحدث 100 تصفية فقط لو الكاش فاضي عشان الشاشة تفتح فوراً
-      let fullSyncReceived = false;
-      if (window.cachedClearancesList.length === 0) {
-        db.collection("clearance_sheets").orderBy("createdAt", "desc").limit(100).get().then(snap => {
-          if (fullSyncReceived || !snap || snap.empty) return;
-          const fastList = [];
-          snap.forEach(doc => fastList.push({ id: doc.id, ...doc.data() }));
-          applyClearancesList(fastList, false);
-        }).catch(() => {});
+      // تحديد نطاق القراءة حسب صلاحية المستخدم لتوفير ~80% من قراءات Firebase
+      const needsAllClearances = isTopManagement() || hasPerm('canSeeAllClearances') || hasPerm('canViewHrDashboard') || hasPerm('canViewLeadersKpi') || isSimplePrintOfficer(window.currentUser.email);
+      const isTechOnly = !needsAllClearances && isTechRole(window.currentUser.role, window.currentUser.jobTitle);
+      const isLeaderOnly = !needsAllClearances && !isTechOnly && (String(window.currentUser.role || '').toLowerCase() === 'leader' || hasPerm('canViewLeaderDashboard'));
+
+      if (needsAllClearances) {
+        const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
+          const list = [];
+          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+          applyClearancesList(list, true);
+        }, () => {});
+        activeDataUnsubscribers.push(unsubClearances);
+      } else if (isTechOnly) {
+        const unsubTech = db.collection("clearance_sheets").where("status", "==", "APPROVED").onSnapshot(snap => {
+          const list = [];
+          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+          applyClearancesList(list, true);
+        }, () => {});
+        activeDataUnsubscribers.push(unsubTech);
+      } else if (isLeaderOnly) {
+        const leaderMap = new Map();
+        const ownMap = new Map();
+        const mergeAndApply = () => {
+          const combined = new Map([...leaderMap, ...ownMap]);
+          applyClearancesList(Array.from(combined.values()), true);
+        };
+        const u1 = db.collection("clearance_sheets").where("teamLeaderId", "==", window.currentUser.id).onSnapshot(snap => {
+          leaderMap.clear();
+          snap.forEach(doc => leaderMap.set(doc.id, { id: doc.id, ...doc.data() }));
+          mergeAndApply();
+        }, () => {});
+        const u2 = db.collection("clearance_sheets").where("engineerUserId", "==", window.currentUser.id).onSnapshot(snap => {
+          ownMap.clear();
+          snap.forEach(doc => ownMap.set(doc.id, { id: doc.id, ...doc.data() }));
+          mergeAndApply();
+        }, () => {});
+        activeDataUnsubscribers.push(u1, u2);
+      } else {
+        // المهندس أو الفني: يسحب تصفياته هو فقط بدلاً من تصفيات الشركة كلها
+        const unsubOwn = db.collection("clearance_sheets").where("engineerUserId", "==", window.currentUser.id).onSnapshot(snap => {
+          const list = [];
+          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+          applyClearancesList(list, true);
+        }, () => {});
+        activeDataUnsubscribers.push(unsubOwn);
       }
 
-      // المرحلة 2: مستمع لحظي كامل في الخلفية لكل التصفيات عشان الإجماليات والأرقام تفضل 100% دقيقة ومحدثة دايماً
-      const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
-        fullSyncReceived = true;
-        const list = [];
-        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-        applyClearancesList(list, true);
-      }, () => {});
-      activeDataUnsubscribers.push(unsubClearances);
-
-      const unsubNotifs = db.collection("engineer_notifications").orderBy("timestamp", "desc").limit(150).onSnapshot(snap => {
+      // تقليل قراءات الإشعارات: آخر 30 للمديرين/الإدارات، و25 مخصصة للمستخدم العادي
+      const notifQuery = (needsAllClearances || isTechOnly)
+        ? db.collection("engineer_notifications").orderBy("timestamp", "desc").limit(30)
+        : db.collection("engineer_notifications").where("targetUserId", "==", window.currentUser.id).limit(25);
+      const unsubNotifs = notifQuery.onSnapshot(snap => {
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -7041,7 +7074,11 @@
         const unsubUsers = db.collection("user_accounts").onSnapshot(processUsersSnapshot, () => {});
         activeDataUnsubscribers.push(unsubUsers);
       } else {
-        db.collection("user_accounts").get().then(processUsersSnapshot).catch(() => {});
+        const lastUsersTs = parseInt(localStorage.getItem(INSTANT_USERS_KEY + "_ts") || "0", 10);
+        const usersFresh = (Date.now() - lastUsersTs) < (6 * 60 * 60 * 1000) && window.cachedUsersList.length > 0;
+        if (!usersFresh) {
+          db.collection("user_accounts").get().then(processUsersSnapshot).catch(() => {});
+        }
         const unsubMe = db.collection("user_accounts").doc(window.currentUser.id).onSnapshot(doc => {
           if (!window.currentUser.id) return;
           if (!doc.exists) { window.handleLogout(); return; }
