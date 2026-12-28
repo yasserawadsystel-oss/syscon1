@@ -7075,8 +7075,8 @@
 
       // تحديد نطاق القراءة حسب صلاحية المستخدم لتوفير ~80% من قراءات Firebase
       const needsAllClearances = isTopManagement() || hasPerm('canSeeAllClearances') || hasPerm('canViewHrDashboard') || hasPerm('canViewLeadersKpi') || isSimplePrintOfficer(window.currentUser.email);
-      const isTechOnly = !needsAllClearances && isTechRole(window.currentUser.role, window.currentUser.jobTitle);
-      const isLeaderOnly = !needsAllClearances && !isTechOnly && (String(window.currentUser.role || '').toLowerCase() === 'leader' || hasPerm('canViewLeaderDashboard'));
+      const hasTechAccess = isTechRole(window.currentUser.role, window.currentUser.jobTitle) || hasPerm('canViewTechnicalDashboard');
+      const hasLeaderAccess = String(window.currentUser.role || '').toLowerCase() === 'leader' || hasPerm('canViewLeaderDashboard');
 
       const onDbErr = (label) => (err) => {
         const code = err?.code || '';
@@ -7087,50 +7087,59 @@
         if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner(arMsg, true);
       };
 
+      const hideLoadingBanner = () => {
+        if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner('', false);
+      };
+
       if (window.cachedClearancesList.length === 0 && typeof window._sysconDbErrorBanner === 'function') {
         window._sysconDbErrorBanner('⏳ جاري سحب البيانات من السحابة...', false);
       }
 
       if (needsAllClearances) {
         const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
-          if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner('', false);
+          hideLoadingBanner();
           const list = [];
           snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
           applyClearancesList(list, true);
         }, onDbErr('التصفيات'));
         activeDataUnsubscribers.push(unsubClearances);
-      } else if (isTechOnly) {
-        const unsubTech = db.collection("clearance_sheets").where("status", "==", "APPROVED").onSnapshot(snap => {
-          const list = [];
-          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-          applyClearancesList(list, true);
-        }, () => {});
-        activeDataUnsubscribers.push(unsubTech);
-      } else if (isLeaderOnly) {
-        const leaderMap = new Map();
-        const ownMap = new Map();
+      } else if (hasTechAccess || hasLeaderAccess) {
+        const buckets = { tech: new Map(), leader: new Map(), own: new Map() };
         const mergeAndApply = () => {
-          const combined = new Map([...leaderMap, ...ownMap]);
+          hideLoadingBanner();
+          const combined = new Map([...buckets.tech, ...buckets.leader, ...buckets.own]);
           applyClearancesList(Array.from(combined.values()), true);
         };
-        const u1 = db.collection("clearance_sheets").where("teamLeaderId", "==", window.currentUser.id).onSnapshot(snap => {
-          leaderMap.clear();
-          snap.forEach(doc => leaderMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        if (hasTechAccess) {
+          const uTech = db.collection("clearance_sheets").where("isApproved", "==", true).onSnapshot(snap => {
+            buckets.tech.clear();
+            snap.forEach(doc => buckets.tech.set(doc.id, { id: doc.id, ...doc.data() }));
+            mergeAndApply();
+          }, onDbErr('الإدارة الفنية'));
+          activeDataUnsubscribers.push(uTech);
+        }
+        if (hasLeaderAccess) {
+          const uLdr = db.collection("clearance_sheets").where("teamLeaderId", "==", window.currentUser.id).onSnapshot(snap => {
+            buckets.leader.clear();
+            snap.forEach(doc => buckets.leader.set(doc.id, { id: doc.id, ...doc.data() }));
+            mergeAndApply();
+          }, onDbErr('التيم ليدر'));
+          activeDataUnsubscribers.push(uLdr);
+        }
+        const uOwn = db.collection("clearance_sheets").where("engineerUserId", "==", window.currentUser.id).onSnapshot(snap => {
+          buckets.own.clear();
+          snap.forEach(doc => buckets.own.set(doc.id, { id: doc.id, ...doc.data() }));
           mergeAndApply();
-        }, () => {});
-        const u2 = db.collection("clearance_sheets").where("engineerUserId", "==", window.currentUser.id).onSnapshot(snap => {
-          ownMap.clear();
-          snap.forEach(doc => ownMap.set(doc.id, { id: doc.id, ...doc.data() }));
-          mergeAndApply();
-        }, () => {});
-        activeDataUnsubscribers.push(u1, u2);
+        }, onDbErr('تصفياتي'));
+        activeDataUnsubscribers.push(uOwn);
       } else {
         // المهندس أو الفني: يسحب تصفياته هو فقط بدلاً من تصفيات الشركة كلها
         const unsubOwn = db.collection("clearance_sheets").where("engineerUserId", "==", window.currentUser.id).onSnapshot(snap => {
+          hideLoadingBanner();
           const list = [];
           snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
           applyClearancesList(list, true);
-        }, () => {});
+        }, onDbErr('تصفياتي'));
         activeDataUnsubscribers.push(unsubOwn);
       }
 
