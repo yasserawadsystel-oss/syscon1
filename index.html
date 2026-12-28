@@ -71,8 +71,24 @@
     };
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-    try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
-    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    try { db.settings({ experimentalForceLongPolling: true, merge: true }); } catch (e) {}
+    window._sysconDbErrorBanner = function(msg, isError) {
+      let bar = document.getElementById('sysconSyncStatusBar');
+      if (!bar) {
+        const mainEl = document.querySelector('main');
+        if (!mainEl) return;
+        bar = document.createElement('div');
+        bar.id = 'sysconSyncStatusBar';
+        bar.className = 'no-print rounded-2xl px-4 py-2.5 text-xs font-black flex flex-wrap items-center justify-between gap-2';
+        mainEl.prepend(bar);
+      }
+      if (!msg) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      bar.style.background = isError ? 'rgba(159, 18, 57, 0.28)' : 'rgba(2, 132, 199, 0.18)';
+      bar.style.border = isError ? '1px solid rgba(244, 63, 94, 0.7)' : '1px solid rgba(56, 189, 248, 0.5)';
+      bar.style.color = isError ? '#fecdd3' : '#bae6fd';
+      bar.innerHTML = `<span>${msg}</span><button type="button" onclick="location.reload()" class="sys-btn-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-600">تحديث الآن</button>`;
+    };
   </script>
 
   <style>
@@ -866,6 +882,10 @@
 
         <button type="button" id="btnSysBackupJson" onclick="downloadSystemFullBackupJson()" class="hidden sys-btn bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
           <i data-lucide="database-backup" class="lucide-inline"></i><span>نسخة احتياطية</span>
+        </button>
+
+        <button type="button" id="btnOptimizeReceiptsDb" onclick="window.sysconMigrateHeavyReceipts && window.sysconMigrateHeavyReceipts()" class="hidden sys-btn bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/60" title="فصل صور الفواتير لتسريع فتح البرنامج">
+          <i data-lucide="zap" class="lucide-inline"></i><span>تسريع القاعدة</span>
         </button>
 
         <button type="button" onclick="toggleColorThemeMode()" class="sys-btn-sm bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700" title="تبديل الوضع الليلي / النهاري">
@@ -3735,6 +3755,7 @@
       show(document.getElementById('btnAdminPermissionsModal'), !isPrintOnly && (isMaster || hasPerm('canManageUsers')));
       show(document.getElementById('btnMasterMaintToggle'), !isPrintOnly && (isMaster || hasPerm('canToggleMaintenance')));
       show(document.getElementById('btnSysBackupJson'), !isPrintOnly && (isMaster || hasPerm('canBackupSystem')));
+      show(document.getElementById('btnOptimizeReceiptsDb'), !isPrintOnly && isMaster);
       show(document.getElementById('btnHeaderEngineerWallet'), !isPrintOnly && (isMaster || hasPerm('canViewEngineerWallet')));
 
       const isTechStaff = isTechnicianStaffRole(window.currentUser.role, window.currentUser.jobTitle);
@@ -4164,8 +4185,51 @@
       reader.readAsDataURL(file);
     };
 
-    window.previewReceiptModal = function(b64, title) {
+    window.sysconMigrateHeavyReceipts = async function() {
+      if (!isMasterAdmin()) return alert('هذه الأداة لمدير النظام فقط.');
+      const sheets = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
+      const heavy = sheets.filter(s => Array.isArray(s.items) && s.items.some(it => it && it.receiptImage && String(it.receiptImage).length > 200));
+      if (heavy.length === 0) return alert('✅ قاعدة البيانات خفيفة بالفعل — لا توجد صور فواتير تقيلة داخل التصفيات.');
+      if (!confirm(`تم العثور على (${heavy.length}) تصفية تحتوي على صور فواتير تقيلة.\nسيتم نقل الصور إلى جدول مستقل (clearance_receipts) لتسريع فتح البرنامج بدون حذف أي صورة.\nهل تريد البدء الآن؟`)) return;
+      let done = 0;
+      for (const s of heavy) {
+        try {
+          const newItems = [];
+          for (let i = 0; i < s.items.length; i++) {
+            const it = Object.assign({}, s.items[i]);
+            if (it.receiptImage && String(it.receiptImage).length > 200) {
+              const recRef = await db.collection("clearance_receipts").add({
+                sheetId: s.id,
+                itemIndex: i,
+                image: it.receiptImage,
+                createdAt: Date.now()
+              });
+              it.receiptRefId = recRef.id;
+              it.receiptImage = 'REF:' + recRef.id;
+            }
+            newItems.push(it);
+          }
+          await db.collection("clearance_sheets").doc(s.id).update({ items: newItems });
+          done++;
+          if (typeof window._sysconDbErrorBanner === 'function') {
+            window._sysconDbErrorBanner(`⚡ جاري تسريع القاعدة: تم فصل صور (${done} / ${heavy.length}) تصفية...`, false);
+          }
+        } catch (e) {}
+      }
+      if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner('', false);
+      alert(`✅ تم بنجاح فصل صور (${done}) تصفية. البرنامج هيفتح أسرع بكتير الآن!`);
+    };
+
+    window.previewReceiptModal = async function(b64, title) {
       if (!b64) return alert('لا توجد صورة فاتورة مرفقة.');
+      if (typeof b64 === 'string' && b64.startsWith('REF:')) {
+        const refId = b64.slice(4);
+        try {
+          const doc = await db.collection("clearance_receipts").doc(refId).get();
+          if (!doc.exists || !doc.data()?.image) return alert('تعذر العثور على صورة الفاتورة.');
+          b64 = doc.data().image;
+        } catch (e) { return alert('خطأ أثناء تحميل الصورة: ' + e.message); }
+      }
       document.getElementById('receiptPreviewModal')?.remove();
       const m = document.createElement('div');
       m.id = 'receiptPreviewModal';
@@ -7014,12 +7078,26 @@
       const isTechOnly = !needsAllClearances && isTechRole(window.currentUser.role, window.currentUser.jobTitle);
       const isLeaderOnly = !needsAllClearances && !isTechOnly && (String(window.currentUser.role || '').toLowerCase() === 'leader' || hasPerm('canViewLeaderDashboard'));
 
+      const onDbErr = (label) => (err) => {
+        const code = err?.code || '';
+        const msg = err?.message || String(err || '');
+        const arMsg = (code === 'resource-exhausted' || msg.toLowerCase().includes('quota'))
+          ? '⚠️ تم استهلاك الحد اليومي المجاني لقراءات Firebase (50,000 قراءة) — يرجى الترقية إلى Blaze أو الانتظار حتى تصفير العداد الساعة 10 صباحاً.'
+          : `⚠️ خطأ اتصال بقاعدة البيانات (${label}): ${code || msg}`;
+        if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner(arMsg, true);
+      };
+
+      if (window.cachedClearancesList.length === 0 && typeof window._sysconDbErrorBanner === 'function') {
+        window._sysconDbErrorBanner('⏳ جاري سحب البيانات من السحابة...', false);
+      }
+
       if (needsAllClearances) {
         const unsubClearances = db.collection("clearance_sheets").onSnapshot(snap => {
+          if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner('', false);
           const list = [];
           snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
           applyClearancesList(list, true);
-        }, () => {});
+        }, onDbErr('التصفيات'));
         activeDataUnsubscribers.push(unsubClearances);
       } else if (isTechOnly) {
         const unsubTech = db.collection("clearance_sheets").where("status", "==", "APPROVED").onSnapshot(snap => {
@@ -7071,7 +7149,7 @@
 
       const needsLiveUsers = isMasterAdmin() || hasPerm('canManageUsers') || hasPerm('canViewEngineersDir') || hasPerm('canViewManpower');
       if (needsLiveUsers) {
-        const unsubUsers = db.collection("user_accounts").onSnapshot(processUsersSnapshot, () => {});
+        const unsubUsers = db.collection("user_accounts").onSnapshot(processUsersSnapshot, onDbErr("المستخدمين"));
         activeDataUnsubscribers.push(unsubUsers);
       } else {
         const lastUsersTs = parseInt(localStorage.getItem(INSTANT_USERS_KEY + "_ts") || "0", 10);
