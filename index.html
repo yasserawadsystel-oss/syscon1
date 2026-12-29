@@ -1469,7 +1469,7 @@
 
             <div>
               <label class="block font-bold text-amber-300 mb-1.5">التيم ليدر المسؤول *</label>
-              <select id="engLeaderName" onchange="syncSelectedLeaderHeader(); saveEngineerFormDraft();" class="sys-input w-full px-3.5 py-2.5 font-bold text-sky-300 border-sky-500/50">
+              <select id="engLeaderName" onfocus="if(this.options.length<=1 && window.sysconFetchLeadersOnly) window.sysconFetchLeadersOnly(true);" onchange="syncSelectedLeaderHeader(); saveEngineerFormDraft();" class="sys-input w-full px-3.5 py-2.5 font-bold text-sky-300 border-sky-500/50">
                 <option value="م. ياسر عواد" data-email="yasser.awad.systel@gmail.com" data-id="">م. ياسر عواد</option>
               </select>
             </div>
@@ -7156,16 +7156,34 @@
       }, () => {});
       activeDataUnsubscribers.push(unsubNotifs);
 
+      window.sysconFetchLeadersOnly = function(force = false) {
+        const lastTs = parseInt(localStorage.getItem(INSTANT_USERS_KEY + "_leaders_ts") || "0", 10);
+        const cachedLeadersCount = window.cachedUsersList.filter(u => !u.isSystemConfigDoc && isUserApproved(u) && String(u.role || '').toLowerCase() === 'leader').length;
+        const isFresh = !force && (Date.now() - lastTs) < (6 * 60 * 60 * 1000) && cachedLeadersCount >= 2;
+        if (isFresh) { populateLeadersSelect(); return; }
+        db.collection("user_accounts").where("role", "==", "leader").get().then(snap => {
+          const leaders = [];
+          snap.forEach(doc => {
+            const d = { id: doc.id, ...doc.data() };
+            if (!d.isSystemConfigDoc) leaders.push(d);
+          });
+          if (leaders.length > 0) {
+            const map = new Map(window.cachedUsersList.map(u => [u.id, u]));
+            leaders.forEach(l => map.set(l.id, l));
+            window.cachedUsersList = Array.from(map.values());
+            saveInstantUsersCache(window.cachedUsersList);
+            localStorage.setItem(INSTANT_USERS_KEY + "_leaders_ts", String(Date.now()));
+            populateLeadersSelect();
+          }
+        }).catch(() => {});
+      };
+
       const needsLiveUsers = isMasterAdmin() || hasPerm('canManageUsers') || hasPerm('canViewEngineersDir') || hasPerm('canViewManpower');
       if (needsLiveUsers) {
         const unsubUsers = db.collection("user_accounts").onSnapshot(processUsersSnapshot, onDbErr("المستخدمين"));
         activeDataUnsubscribers.push(unsubUsers);
       } else {
-        const lastUsersTs = parseInt(localStorage.getItem(INSTANT_USERS_KEY + "_ts") || "0", 10);
-        const usersFresh = (Date.now() - lastUsersTs) < (6 * 60 * 60 * 1000) && window.cachedUsersList.length > 0;
-        if (!usersFresh) {
-          db.collection("user_accounts").get().then(processUsersSnapshot).catch(() => {});
-        }
+        window.sysconFetchLeadersOnly(false);
         const unsubMe = db.collection("user_accounts").doc(window.currentUser.id).onSnapshot(doc => {
           if (!window.currentUser.id) return;
           if (!doc.exists) { window.handleLogout(); return; }
