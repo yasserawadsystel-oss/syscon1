@@ -7144,7 +7144,7 @@
       }
 
       // تقليل قراءات الإشعارات: آخر 30 للمديرين/الإدارات، و25 مخصصة للمستخدم العادي
-      const notifQuery = (needsAllClearances || isTechOnly)
+      const notifQuery = (needsAllClearances || hasTechAccess)
         ? db.collection("engineer_notifications").orderBy("timestamp", "desc").limit(30)
         : db.collection("engineer_notifications").where("targetUserId", "==", window.currentUser.id).limit(25);
       const unsubNotifs = notifQuery.onSnapshot(snap => {
